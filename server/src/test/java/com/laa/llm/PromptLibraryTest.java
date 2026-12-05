@@ -27,7 +27,7 @@ class PromptLibraryTest {
         // Lesson writing has v2 (it can place diagrams), the preface v2 (its draft picks the cover motif) and diagrams
         // v2 (more hands-on); everything else is still on v1.
         assertThat(prompts.latest(Task.LESSON_WRITE)).isEqualTo("v3");
-        assertThat(prompts.latest(Task.MISSION_INTERVIEW)).isEqualTo("v3");
+        assertThat(prompts.latest(Task.MISSION_INTERVIEW)).isEqualTo("v4");
         assertThat(prompts.latest(Task.LESSON_PLAN)).isEqualTo("v2");
         assertThat(prompts.latest(Task.DIAGRAM)).isEqualTo("v2");
         assertThat(prompts.latest(Task.SAFETY_CHECK)).isEqualTo("v1");
@@ -50,13 +50,26 @@ class PromptLibraryTest {
     void theNewestTeachingPromptsAreToldWhereTheLearnerIsStarting() {
         Map<String, String> vars = Map.of("title", "The Night Sky", "familiarity", "Very confident. They know it well.");
         for (var call : List.of(Calls.INTERVIEW_TURN, Calls.MISSION_DRAFT)) {
-            assertThat(prompts.render(call, "v3", vars)).as(call.id()).contains("Very confident. They know it well.");
+            for (String version : List.of("v3", "v4")) {
+                assertThat(prompts.render(call, version, vars)).as(call.id() + " " + version).contains("Very confident. They know it well.");
+            }
         }
         assertThat(prompts.render(Calls.LESSON_PLAN, "v2", vars)).contains("### Where they started\nVery confident. They know it well.",
                 "Match their starting point");
         assertThat(prompts.render(Calls.LESSON_WRITE, "v3", vars)).contains("### Where they started\nVery confident. They know it well.",
                 "Write at that level");
         assertThat(prompts.render(Calls.LESSON_WRITE, "v2", vars)).as("the previous version is unchanged").doesNotContain("Very confident");
+    }
+
+    /** Issue #89: the preface v4 finds out the learner's time and tools, and its draft always fills both parts. */
+    @Test
+    void thePrefaceV4AlwaysFillsKeepInMindAndSavingForLater() {
+        Map<String, String> vars = Map.of("title", "Houseplants", "familiarity", "Brand new.");
+        assertThat(prompts.render(Calls.INTERVIEW_TURN, "v4", vars)).contains("Keep in mind", "Saving for later",
+                "How much time could you give this in a week").doesNotContain("none stated");
+        assertThat(prompts.render(Calls.MISSION_DRAFT, "v4", vars)).contains("Keep in mind", "Saving for later",
+                "Never leave it empty", "Houseplants would most likely drift into").doesNotContain("Leave the list empty");
+        assertThat(prompts.render(Calls.MISSION_DRAFT, "v3", vars)).as("the previous version is unchanged").contains("Leave the list empty");
     }
 
     @Test

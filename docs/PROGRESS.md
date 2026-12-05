@@ -22,7 +22,26 @@
 | A shelf of spines: a compact view with the same physics (user request) | ✅ Done (2026-11-16) |
 | A firmer shelf: a solid board, snappy physics, no bounce (user feedback) | ✅ Done (2026-11-16) |
 | Production: GitHub Actions pipeline, Hetzner server, web, App Store, Google Play (user request) | 🚧 Phase 1 steps 1–3 and 8 and Phase 3 done; **live at https://learnanythinganywhere.app** (2026-11-22); working through the web-beta checklist (`docs/PRODUCTION-PLAN.md`, *The web beta first*). Tasks are GitHub issues on the *LAA production* board; the process is `docs/WORKFLOW.md` |
+| The mission card: Keep in mind and Saving for later, always filled in (owner feedback; issue #89) | ✅ Done (2026-12-05) |
 | A fresh look: Warm Editorial Minimalism, the owner's design brief (user request; `docs/DESIGN.md`, issue #67) | 🚧 Milestones 1–2 of 5 done: foundation, covers with motifs, the library (2026-11-24); the book page, starting a book, the preface (2026-11-25). Owner feedback (2026-11-26): leather and linen, arranging from the book page, readable and more hands-on diagrams (#78); no em dashes and the reading ribbon (#80, #81); sources for every lesson (#82); the familiarity slider (#83); dark mode (#85). Next: reading (#70) |
+
+## The mission card: Keep in mind and Saving for later (done 2026-12-05)
+
+Issue #89, part of #67. The owner, looking at the card on a phone: "what does limits and not now mean? its very confusing for the user", then "make sure the llm fills them in".
+
+**Done**
+- **Plain names:** *Limits* is now **Keep in mind** (what the book fits around: time, budget, tools, how they like to learn) and *Not now* is **Saving for later** (nearby topics left out for now), on the card and in the edit form, with clearer hints. MISSION.md keeps /teach's headings (*Constraints*, *Out of scope*), which the lesson prompts read.
+- **The AI always fills them:** preface prompt **v4** (`mission_interview.v4.md`, `mission_interview.draft.v4.md`; `V20` moves routes on v3). The interviewer asks about time and what they have to work with, once, if they haven't said; the draft uses what they said and otherwise suggests a modest starting point, and always suggests one to three topics to save for later.
+- **Checked, not just asked:** a new validation group, `AiOutput` (`llm/structured`), for rules only a model's reply must meet. `StructuredOutputs` checks it on every reply, so a draft with an empty part gets the gateway's one corrective retry ("list at least one thing to keep in mind …"), and if it's still empty the draft isn't saved and the learner can try again. `@Valid` on the confirm request checks only the default group, so the learner may still clear both.
+- **Empty parts are hidden:** a cleared part (or a draft from before) isn't shown; one quiet italic line asks instead ("Anything to fit around, or to save for later?"), just above *Edit your mission*.
+- **Practice mode** fills both parts too (`FakeScripts`).
+- **Docs:** the guide's *Your mission card*, release notes 0.21, `GLOSSARY.md` (*Mission*, *Keep in mind*, *Saving for later*), `DATABASE.md` (`V20`), `CLAUDE.md` (the `AiOutput` rule).
+
+**Verified**
+- **Server tests:** `MissionInterviewTest` (the practice draft fills both; a model that leaves both empty is told what's missing once, then the draft fails with the reason in `model_runs`; filled, it comes through; the learner may confirm with both cleared, and MISSION.md says *None stated yet*), `PromptLibraryTest` (v4 asks for both and is the newest; v3 unchanged), `MissionPromptMigrationTest` (only routes on v3 move; a new database starts on v4).
+- **Server tests:** all 334 pass.
+- **App:** typecheck and lint clean.
+- **Browser walk-through** (`./e2e/run.sh book`, new steps): the practice mission shows every part, with no *None stated yet*; clearing *Saving for later* in the edit form takes it off the card and leaves *Anything to save for later?* in its place. Every step passes, with no console errors. `docs/design/screens/preface-mission.png` is the new card.
 
 ## Dark mode (done 2026-11-26)
 

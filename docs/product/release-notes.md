@@ -6,6 +6,15 @@ What's new in each release of Learn Anything Anywhere, newest first. Each featur
 
 ---
 
+## 0.21: A clearer mission card
+*5 December 2026*
+
+### Changed
+
+- **Keep in mind, and Saving for later.** The last two parts of your mission card have clearer names. **Keep in mind** is what your book fits around, like your time and the tools you have. **Saving for later** is the nearby topics it leaves out for now. The tutor now always fills them in (it asks how much time you have if you haven't said), and you can change them before your book is written. [Your mission card →](guide/02-starting-a-textbook.md#4-your-mission-card)
+
+---
+
 ## 0.20: Dark mode
 *26 November 2026*
 

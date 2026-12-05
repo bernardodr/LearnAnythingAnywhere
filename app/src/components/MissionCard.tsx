@@ -7,8 +7,12 @@ import { colors, fonts, radius, themed, type } from '@/theme';
 
 /**
  * The mission that ends the preface (BRIEF screen 3, `docs/DESIGN.md`): a quiet panel set like a book's dedication page:
- * "Your mission", the goal in a line, an ornament, the why, then what success looks like, the limits and what's left for
- * later. "Edit your mission" turns it into a form.
+ * "Your mission", the goal in a line, an ornament, the why, then what success looks like, what to keep in mind (the
+ * learner's time, budget, tools, how they like to learn) and what's saved for later (nearby topics the book leaves out).
+ * "Edit your mission" turns it into a form.
+ *
+ * The AI always fills "Keep in mind" and "Saving for later" (issue #89), but the learner may clear them, and books
+ * drafted earlier may have none. An empty part isn't shown; one quiet line asks about it instead, above the edit button.
  *
  * The preface screen owns the mission being shown (`mission`) and whether it's being edited, because the confirming
  * action ("Write my textbook") is pinned to the screen's bottom, outside this card. The card owns only the form's raw
@@ -42,6 +46,7 @@ export function MissionCard({
   const edited = { ...fromForm(form), motif: mission.motif };
   const valid = edited.headline !== '' && edited.why !== '' && edited.successLooksLike.length > 0;
   const set = (key: keyof Form) => (text: string) => setForm({ ...form, [key]: text });
+  const missing = askAbout(mission);
 
   if (editing) {
     return (
@@ -50,10 +55,10 @@ export function MissionCard({
         <Field label="Your goal in a line" value={form.headline} maxLength={90} onChangeText={set('headline')} />
         <Field label="Why" value={form.why} multiline maxLength={600} onChangeText={set('why')} />
         <Field label="Success looks like" hint="One per line" value={form.success} multiline onChangeText={set('success')} />
-        <Field label="Limits" hint="Time, budget, equipment… one per line" value={form.limits} multiline
-          onChangeText={set('limits')} />
-        <Field label="Not now" hint="Things to leave out for now, one per line" value={form.notNow} multiline
-          onChangeText={set('notNow')} />
+        <Field label="Keep in mind" hint="Your time, budget, tools, or how you like to learn. One per line."
+          value={form.keepInMind} multiline onChangeText={set('keepInMind')} />
+        <Field label="Saving for later" hint="Topics to leave out of this book for now. One per line."
+          value={form.later} multiline onChangeText={set('later')} />
         {!valid ? <Text style={styles.invalid}>A goal, a why and at least one success line are needed.</Text> : null}
         <View style={styles.actions}>
           <Button label="Cancel" variant="quiet" onPress={onCancel} />
@@ -72,8 +77,9 @@ export function MissionCard({
       <Ornament />
       <Text style={styles.why}>{mission.why}</Text>
       <Section label="Success looks like" items={mission.successLooksLike} />
-      <Section label="Limits" items={mission.constraints} />
-      <Section label="Not now" items={mission.outOfScope} />
+      <Section label="Keep in mind" items={mission.constraints} />
+      <Section label="Saving for later" items={mission.outOfScope} />
+      {missing ? <Text style={styles.ask}>{missing}</Text> : null}
       <Button
         label="Edit your mission"
         variant="quiet"
@@ -88,35 +94,42 @@ export function MissionCard({
   );
 }
 
-/** One part of the mission: a fine rule, its kicker, then a line per item with a green bullet (or "None stated yet"). */
+/** One part of the mission: a fine rule, its kicker, then a line per item with a green bullet. Nothing when it's empty. */
 function Section({ label, items }: { label: string; items: string[] }) {
+  if (items.length === 0) return null;
   return (
     <View style={styles.section}>
       <Divider style={styles.sectionRule} />
       <Kicker style={styles.sectionLabel}>{label}</Kicker>
-      {items.length === 0 ? (
-        <Text style={styles.none}>None stated yet</Text>
-      ) : (
-        items.map((item, i) => (
-          <Text key={i} style={styles.item}>
-            <Text style={styles.bullet}>•  </Text>
-            {item}
-          </Text>
-        ))
-      )}
+      {items.map((item, i) => (
+        <Text key={i} style={styles.item}>
+          <Text style={styles.bullet}>•  </Text>
+          {item}
+        </Text>
+      ))}
     </View>
   );
 }
 
-type Form = { headline: string; why: string; success: string; limits: string; notNow: string };
+/** The quiet question shown in place of the parts left empty, or null when both are filled in. */
+function askAbout(mission: MissionDraft): string | null {
+  const keep = mission.constraints.length === 0;
+  const later = mission.outOfScope.length === 0;
+  if (keep && later) return 'Anything to fit around, or to save for later?';
+  if (keep) return 'Anything to fit around?';
+  if (later) return 'Anything to save for later?';
+  return null;
+}
+
+type Form = { headline: string; why: string; success: string; keepInMind: string; later: string };
 
 function toForm(d: MissionDraft): Form {
   return {
     headline: d.headline,
     why: d.why,
     success: d.successLooksLike.join('\n'),
-    limits: d.constraints.join('\n'),
-    notNow: d.outOfScope.join('\n'),
+    keepInMind: d.constraints.join('\n'),
+    later: d.outOfScope.join('\n'),
   };
 }
 
@@ -125,8 +138,8 @@ function fromForm(f: Form): MissionDraft {
     headline: f.headline.trim(),
     why: f.why.trim(),
     successLooksLike: lines(f.success),
-    constraints: lines(f.limits),
-    outOfScope: lines(f.notNow),
+    constraints: lines(f.keepInMind),
+    outOfScope: lines(f.later),
   };
 }
 
@@ -148,7 +161,8 @@ const styles = themed(() => StyleSheet.create({
   sectionLabel: { marginBottom: 8 },
   item: { ...type.small, marginBottom: 4 },
   bullet: { color: colors.accent },
-  none: { ...type.small, color: colors.muted, fontFamily: fonts.serifItalic },
+  // The question in place of an empty part: quiet, centred, just above "Edit your mission", which answers it.
+  ask: { ...type.small, color: colors.muted, fontFamily: fonts.serifItalic, textAlign: 'center', marginTop: 24 },
   invalid: { ...type.meta, color: colors.danger, marginBottom: 4 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 12, marginTop: 8 },
   edit: { alignSelf: 'center', marginTop: 20 },

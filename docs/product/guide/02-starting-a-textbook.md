@@ -42,7 +42,7 @@ Your textbook opens with its **Preface**, set like the opening page of a book: *
 **Tips for good answers:**
 
 - Say what you'd love to be able to *do*, not just "understand" ("climb a V3 with my friends", "order dinner in Spanish").
-- Mention a deadline if you have one, and how much time you can give it.
+- Mention a deadline if you have one, and how much time you can give it. If you don't, the tutor asks.
 - Say what you *don't* want to cover, if anything ("no outdoor climbing for now").
 
 You can leave and come back. Your answers are saved, and the preface picks up where you stopped.
@@ -54,8 +54,10 @@ When the tutor has enough, it thanks you and shows **Your mission**, like the de
 - **The headline:** your goal in one line. It appears on [your book's page](03-your-contents-page.md), under the title.
 - **Why:** the real-world reason you're learning this. It's kept in the margin of your book's page, as a reminder.
 - **Success looks like:** the things you'll be able to do.
-- **Limits:** your time, budget or other constraints.
-- **Not now:** related things you've chosen to leave out for now.
+- **Keep in mind:** what your book fits around: your time, your budget, the tools you have, or how you like to learn ("About 10 minutes a week", "No special tools").
+- **Saving for later:** nearby topics your book leaves out for now, so every lesson stays on your goal ("Pests and diseases").
+
+The tutor always fills in these last two. Where you didn't say, it suggests something, so check that it suits you and change it if not. If you clear one, it disappears from the card.
 
 **Check it carefully.** Every lesson will be planned from it.
 
