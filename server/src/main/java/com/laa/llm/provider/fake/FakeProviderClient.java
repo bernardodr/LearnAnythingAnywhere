@@ -39,6 +39,16 @@ public final class FakeProviderClient implements ProviderClient {
     @Override
     public ProviderReply call(ProviderRequest request) {
         behaviour.sent(request.call(), request.system());
+        long start = System.nanoTime();
+        try {
+            sleep(behaviour.delay(request.call()));
+            return reply(request);
+        } finally {
+            behaviour.ran(request.call(), start, System.nanoTime());
+        }
+    }
+
+    private ProviderReply reply(ProviderRequest request) {
         failIfConfigured(true);
         String text;
         // Structured by the kind of call, not by the schema: a call that searches the web gets its schema as
@@ -61,6 +71,16 @@ public final class FakeProviderClient implements ProviderClient {
     @Override
     public Flux<ProviderReply> stream(ProviderRequest request) {
         behaviour.sent(request.call(), request.system());
+        return Flux.defer(() -> {
+            long start = System.nanoTime();
+            Duration delay = behaviour.delay(request.call());
+            Flux<ProviderReply> replies = replies(request);
+            if (!delay.isZero()) replies = Mono.delay(delay).thenMany(replies);
+            return replies.doFinally(signal -> behaviour.ran(request.call(), start, System.nanoTime()));
+        });
+    }
+
+    private Flux<ProviderReply> replies(ProviderRequest request) {
         return Flux.defer(() -> {
             if (behaviour.mode(provider) == FailureMode.TIMEOUT) {
                 return Mono.delay(behaviour.hang()).thenMany(Flux.<ProviderReply>empty());

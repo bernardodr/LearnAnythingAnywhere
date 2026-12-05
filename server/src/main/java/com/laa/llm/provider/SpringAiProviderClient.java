@@ -4,10 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
-import org.springframework.ai.anthropic.AnthropicChatOptions;
-import org.springframework.ai.anthropic.AnthropicWebSearchTool;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
@@ -18,8 +17,6 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.model.tool.StructuredOutputChatOptions;
 
-import com.anthropic.models.messages.ServerToolUsage;
-
 import com.laa.llm.ChatMessage;
 import com.laa.llm.Provider;
 
@@ -29,11 +26,11 @@ import reactor.core.publisher.Flux;
  * Adapter over one Spring AI {@link ChatClient}. Messages are passed as Message objects (never
  * through ChatClient's template rendering, so learner text with braces is safe). Structured calls
  * use the provider's native JSON-schema mode via {@link StructuredOutputChatOptions}.
+ *
+ * <p>Calls that search the web go to the provider's {@code searcher} instead (Anthropic's: {@link AnthropicSearch},
+ * issue #91). A provider without one refuses them.
  */
 final class SpringAiProviderClient implements ProviderClient {
-
-    /** The most web searches one research call may run (Anthropic bills each one; failed searches count too). */
-    static final long MAX_SEARCHES = 3;
 
     /** Route params the adapters understand; anything else is gateway-level (e.g. timeoutMs). */
     static final String TEMPERATURE = "temperature";
@@ -44,16 +41,32 @@ final class SpringAiProviderClient implements ProviderClient {
     private final ChatClient chatClient;
     private final Supplier<ChatOptions.Builder<?>> optionsFactory;
     private final BiConsumer<ChatOptions.Builder<?>, Integer> maxTokensSetter;
+    private final Function<ProviderRequest, ProviderReply> searcher;
 
+    /** A provider that can't search the web: calls that need it are refused. */
     SpringAiProviderClient(
             Provider provider,
             ChatClient chatClient,
             Supplier<ChatOptions.Builder<?>> optionsFactory,
             BiConsumer<ChatOptions.Builder<?>, Integer> maxTokensSetter) {
+        this(provider, chatClient, optionsFactory, maxTokensSetter, null);
+    }
+
+    /**
+     * @param searcher runs the calls that search the web, or null if this provider can't (they're then refused, so the
+     *                 gateway tries the next provider: answering from memory is how sources get invented, BRIEF 6.3)
+     */
+    SpringAiProviderClient(
+            Provider provider,
+            ChatClient chatClient,
+            Supplier<ChatOptions.Builder<?>> optionsFactory,
+            BiConsumer<ChatOptions.Builder<?>, Integer> maxTokensSetter,
+            Function<ProviderRequest, ProviderReply> searcher) {
         this.provider = provider;
         this.chatClient = chatClient;
         this.optionsFactory = optionsFactory;
         this.maxTokensSetter = maxTokensSetter;
+        this.searcher = searcher;
     }
 
     @Override
@@ -63,6 +76,7 @@ final class SpringAiProviderClient implements ProviderClient {
 
     @Override
     public ProviderReply call(ProviderRequest request) {
+        if (request.task().needs().webSearch()) return searcher(request).apply(request);
         ChatResponse response = chatClient.prompt()
                 .messages(toMessages(request))
                 .options(options(request))
@@ -73,6 +87,7 @@ final class SpringAiProviderClient implements ProviderClient {
 
     @Override
     public Flux<ProviderReply> stream(ProviderRequest request) {
+        if (request.task().needs().webSearch()) return Flux.defer(() -> Flux.just(searcher(request).apply(request)));
         return chatClient.prompt()
                 .messages(toMessages(request))
                 .options(options(request))
@@ -95,18 +110,16 @@ final class SpringAiProviderClient implements ProviderClient {
                 throw new IllegalStateException(provider + " options do not support a native output schema");
             }
         }
-        if (request.task().needs().webSearch()) {
-            // A call that must search the web is refused by a provider that can't: answering from memory is exactly
-            // how sources get invented (BRIEF section 6.3), so it fails and the gateway tries the next provider.
-            if (!(builder instanceof AnthropicChatOptions.Builder anthropic)) {
-                throw new ProviderCallException(ErrorKind.NOT_CONFIGURED, provider + " can't search the web, which "
-                        + request.task() + " needs: route it to a provider that can (Anthropic)");
-            }
-            AnthropicWebSearchTool.Builder search = AnthropicWebSearchTool.builder().maxUses(MAX_SEARCHES);
-            if (request.searchDomains() != null) search.allowedDomains(request.searchDomains());
-            anthropic.webSearchTool(search.build());
-        }
         return builder;
+    }
+
+    /** This provider's way to search, or a refusal: a call that must search is never answered from memory. */
+    private Function<ProviderRequest, ProviderReply> searcher(ProviderRequest request) {
+        if (searcher == null) {
+            throw new ProviderCallException(ErrorKind.NOT_CONFIGURED, provider + " can't search the web, which "
+                    + request.task() + " needs: route it to a provider that can (Anthropic)");
+        }
+        return searcher;
     }
 
     private static List<Message> toMessages(ProviderRequest request) {
@@ -130,19 +143,15 @@ final class SpringAiProviderClient implements ProviderClient {
         }
         Integer in = null;
         Integer out = null;
-        int searches = 0;
         if (response != null && response.getMetadata() != null) {
             Usage usage = response.getMetadata().getUsage();
             if (usage != null) {
                 in = positiveOrNull(usage.getPromptTokens());
                 out = positiveOrNull(usage.getCompletionTokens());
-                // Anthropic counts its web searches in the SDK's own usage (usage.server_tool_use.web_search_requests).
-                if (usage.getNativeUsage() instanceof com.anthropic.models.messages.Usage anthropic) {
-                    searches = (int) anthropic.serverToolUse().map(ServerToolUsage::webSearchRequests).orElse(0L).longValue();
-                }
             }
         }
-        return new ProviderReply(text == null ? "" : text, in, out, searches);
+        // No searches: calls that search never come through Spring AI (see searcher).
+        return new ProviderReply(text == null ? "" : text, in, out);
     }
 
     private static Integer positiveOrNull(Integer n) {

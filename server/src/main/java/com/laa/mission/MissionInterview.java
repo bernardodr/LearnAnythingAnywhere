@@ -95,10 +95,13 @@ public class MissionInterview {
 
     /**
      * One turn: the interviewer's reply (checked by the safety layer before it's sent), the answer and reply stored
-     * together, and once the interview is complete, the draft. Blocks until done; call {@link #checkTurn} and
-     * {@link SafetyLayer#admit} first.
+     * together, and once the interview is complete, the draft. Blocks until done; call {@link #checkTurn} first.
+     *
+     * @param admission the check of the learner's answer, started by {@link SafetyLayer#admitting}: the reply is
+     *                  written meanwhile, and nothing is sent or stored until it has passed
+     * @throws com.laa.web.ApiException 400 if the check refused the answer (nothing is sent or stored)
      */
-    public void turn(Textbook tb, UUID userId, String answer, Events events) {
+    public void turn(Textbook tb, UUID userId, String answer, SafetyLayer.Admission admission, Events events) {
         List<StoredMessage> thread = chats.thread(tb.id(), Kind.MISSION);
         String learnerAnswer = answer == null || answer.isBlank() ? null : answer.strip();
         int answersAfter = answers(thread) + (learnerAnswer == null ? 0 : 1);
@@ -115,6 +118,7 @@ public class MissionInterview {
             markerSeen.set(raw.contains(MARKER));
             return raw.replace(MARKER, "");
         });
+        admission.await(); // the learner's answer must have passed before anything of this turn is sent or stored
         events.token(reply);
 
         boolean complete = answersAfter >= 1 && (markerSeen.get() || finalTurn);

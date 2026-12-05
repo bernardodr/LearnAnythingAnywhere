@@ -96,9 +96,11 @@ laa:
       ANTHROPIC:
         api-key: ${ANTHROPIC_API_KEY:}
         max-retries: 1
+        # Sonnet 5.5 first: the LARGE default (a lesson's sources and diagrams), about half Opus 5.5's price for this
+        # work (issue #91). A route can still pin Opus 5.5 with modelId.
         models:
-          - { id: claude-opus-5-5,   label: Claude Opus 5.5,   tier: LARGE, structured-output: true, tool-calling: true, streaming: true, web-search: true, max-context: 1000000, input-per-mtok: 4.00, output-per-mtok: 20.00, web-search-per-1k: 10.00 }
           - { id: claude-sonnet-5-5, label: Claude Sonnet 5.5, tier: LARGE, structured-output: true, tool-calling: true, streaming: true, web-search: true, max-context: 1000000, input-per-mtok: 2.00, output-per-mtok: 10.00, web-search-per-1k: 10.00 }
+          - { id: claude-opus-5-5,   label: Claude Opus 5.5,   tier: LARGE, structured-output: true, tool-calling: true, streaming: true, web-search: true, max-context: 1000000, input-per-mtok: 4.00, output-per-mtok: 20.00, web-search-per-1k: 10.00 }
           - { id: claude-haiku-5-5,  label: Claude Haiku 5.5,  tier: SMALL, structured-output: true, tool-calling: true, streaming: true, web-search: true, max-context: 1000000, input-per-mtok: 0.10, output-per-mtok: 0.50, web-search-per-1k: 10.00 }
       OPENAI:
         api-key: ${OPENAI_API_KEY:}

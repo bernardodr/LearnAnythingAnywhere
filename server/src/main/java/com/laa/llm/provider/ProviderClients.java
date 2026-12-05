@@ -113,8 +113,10 @@ public class ProviderClients {
                         .model(defaultModel);
                 if (hasText(s.baseUrl())) defaults.baseUrl(s.baseUrl());
                 var model = AnthropicChatModel.builder().options(defaults.build()).build();
+                // Searches go through Anthropic's own SDK, with the client Spring AI built (same key and address).
+                var search = new AnthropicSearch(model.getAnthropicClient());
                 yield new SpringAiProviderClient(p, ChatClient.create(model),
-                        AnthropicChatOptions::builder, ChatOptions.Builder::maxTokens);
+                        AnthropicChatOptions::builder, ChatOptions.Builder::maxTokens, search::call);
             }
             case GOOGLE -> {
                 // The SDK retries on its own by default; cap it like the other providers so fallbacks stay fast.

@@ -6,6 +6,16 @@ What's new in each release of Learn Anything Anywhere, newest first. Each featur
 
 ---
 
+## 0.22: Faster lessons and replies
+*5 December 2026*
+
+### Changed
+
+- **Sources at the end of every new lesson.** Some new lessons were coming out with no sources. LAA now finds them again: real pages it has opened and checked, listed at the end of the lesson. [Sources →](guide/04-reading-a-lesson.md#sources)
+- **Less waiting.** A lesson with pictures is ready about a minute sooner, because its pictures are drawn at the same time. Your tutor, the preface and the tutor's note on your practice each answer a few seconds sooner: what you write is checked while the reply is being written, and nothing is shown until both are done.
+
+---
+
 ## 0.21: A clearer mission card
 *5 December 2026*
 

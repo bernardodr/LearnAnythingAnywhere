@@ -46,7 +46,8 @@ import com.laa.workspace.WorkspaceFiles.WorkspaceFile;
  * the number still to find, never the hidden text.
  *
  * <p><b>Safety</b> (BRIEF section 8). Everything goes through the {@link SafetyLayer}: the learner's answer is checked
- * before it's graded (one it refuses isn't graded or stored), and the grader's coaching message comes back with the
+ * while it's graded (LAA's own rules first, then the AI check alongside the grading; one it refuses is never stored or
+ * shown, and its grading is thrown away), and the grader's coaching message comes back with the
  * links policy applied and checked. A message that doesn't pass is replaced by the next pre-written hint (hints were
  * checked with the lesson).
  *
@@ -100,7 +101,9 @@ public class Practice {
         if (answer.length() > MAX_ANSWER_CHARS) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Please keep answers under " + MAX_ANSWER_CHARS + " characters.");
         }
-        safety.admit(userId, tb.id(), answer);
+        // LAA's own rules answer now; the AI check runs while the answer is graded, and is waited for before anything
+        // is saved or shown (issue #91).
+        SafetyLayer.Admission admission = safety.admitting(userId, tb.id(), answer);
 
         Map<String, String> points = pointIds(marking);
         List<Attempt> earlier = practice.attempts(lesson.id(), blockId, userId);
@@ -134,6 +137,7 @@ public class Practice {
                 }
             }
         }
+        admission.await(); // a refused answer stops here: nothing is saved (no attempt, no hint revealed) or shown
         Integer hintNo = null;
         if (leaked || graded.blocked()) { // the grader's words can't be shown: a pre-written hint instead
             if (graded.blocked()) guardLog.put("safety", "blocked");

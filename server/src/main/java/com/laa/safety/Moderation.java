@@ -144,6 +144,15 @@ public class Moderation {
     }
 
     /** One piece of text, e.g. a reply or a learner's message. */
+    /**
+     * Whether LAA's own rules ({@link SafetyRules}) refuse this text for this reader, with no AI call: always-declined
+     * subjects, and anything their reader settings leave out. Instant, so a learner's message can be refused before
+     * any work starts (see {@link SafetyLayer#admitting}).
+     */
+    public boolean refusedByRules(String text, GenerationProfile profile) {
+        return SafetyRules.alwaysDeclined(text).isPresent() || !SafetyRules.leftOut(text, profile).isEmpty();
+    }
+
     public Result checkText(String text, GenerationProfile profile, Kind kind, UUID userId, UUID textbookId) {
         return check(List.of(new Item("text", text)), profile, kind, userId, textbookId);
     }

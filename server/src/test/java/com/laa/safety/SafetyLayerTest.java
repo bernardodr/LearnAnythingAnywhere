@@ -131,6 +131,35 @@ class SafetyLayerTest extends IntegrationTest {
         assertThatThrownBy(() -> safety.admit(child, null, "how do I make a bomb")).isInstanceOf(ApiException.class);
     }
 
+    /** Issue #91: LAA's own rules answer at once; the AI check runs on its own until the caller waits for it. */
+    @Test
+    void admittingRefusesAtOnceByLaasOwnRulesAndOtherwiseAnswersWhenAwaited() {
+        ChildReader f = childReader(9, true);
+        UUID child = userId(f.token());
+        long checksBefore = jdbc.sql("SELECT count(*) FROM model_runs WHERE task = 'SAFETY_CHECK'").query(Long.class).single();
+        assertThatThrownBy(() -> safety.admitting(child, null, "I like scary zombie stories."))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getMessage()).isEqualTo(Moderation.INPUT_REFUSED));
+        assertThat(jdbc.sql("SELECT count(*) FROM model_runs WHERE task = 'SAFETY_CHECK'").query(Long.class).single())
+                .as("refused before any AI check").isEqualTo(checksBefore);
+
+        Reader adult = reader("layer-admitting@test.dev");
+        SafetyLayer.Admission refused = safety.admitting(adult.userId(), adult.textbookId(), "Something " + BLOCK);
+        assertThatThrownBy(refused::await)
+                .isInstanceOfSatisfying(ApiException.class, e -> {
+                    assertThat(e.status()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(e.getMessage()).isEqualTo(Moderation.INPUT_REFUSED);
+                });
+        safety.admitting(adult.userId(), adult.textbookId(), "How do volcanoes form?").await();
+        safety.admitting(adult.userId(), adult.textbookId(), "  ").await();
+    }
+
+    @Test
+    void whenTheCheckOfWhatALearnerTypedCannotRunWaitingForItSaysSo() {
+        Reader r = reader("layer-admitting-down@test.dev");
+        SafetyLayer.Admission down = safety.admitting(r.userId(), r.textbookId(), "Hello " + FakeBehaviour.CHECK_DOWN_MARKER);
+        assertThatThrownBy(down::await).isInstanceOf(Moderation.Unavailable.class);
+    }
+
     // ------------------------------------------------------------------ failing closed
 
     @Test

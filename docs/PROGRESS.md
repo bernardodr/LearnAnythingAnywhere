@@ -23,7 +23,30 @@
 | A firmer shelf: a solid board, snappy physics, no bounce (user feedback) | ✅ Done (2026-11-16) |
 | Production: GitHub Actions pipeline, Hetzner server, web, App Store, Google Play (user request) | 🚧 Phase 1 steps 1–3 and 8 and Phase 3 done; **live at https://learnanythinganywhere.app** (2026-11-22); working through the web-beta checklist (`docs/PRODUCTION-PLAN.md`, *The web beta first*). Tasks are GitHub issues on the *LAA production* board; the process is `docs/WORKFLOW.md` |
 | The mission card: Keep in mind and Saving for later, always filled in (owner feedback; issue #89) | ✅ Done (2026-12-05) |
+| Faster, cheaper lessons: sources that work, Sonnet for sources and diagrams, less waiting (issue #91) | ✅ Done (2026-12-05) |
 | A fresh look: Warm Editorial Minimalism, the owner's design brief (user request; `docs/DESIGN.md`, issue #67) | 🚧 Milestones 1–2 of 5 done: foundation, covers with motifs, the library (2026-11-24); the book page, starting a book, the preface (2026-11-25). Owner feedback (2026-11-26): leather and linen, arranging from the book page, readable and more hands-on diagrams (#78); no em dashes and the reading ribbon (#80, #81); sources for every lesson (#82); the familiarity slider (#83); dark mode (#85). Next: reading (#70) |
+
+## Faster, cheaper lessons (done 2026-12-05)
+
+Issue #91. The owner, after the prompting explainer (*LAA prompting explained*, a private page): "can we please add in the optimisation that was raised", then "dont worry about prompt caching for now".
+
+**Measured first** (the local `model_runs`): a lesson was about 36¢ and 3½ minutes. Finding sources (Opus 5.5, 17¢) and two diagrams (Opus 5.5 since the switch to Claude, about 9¢ each) were about 98% of the cost, and the one real source search kept nothing.
+
+**Done**
+- **The source search works:** `AnthropicSearch` (`llm/provider`) sends search calls with Anthropic's own Java SDK, using the client Spring AI built (same key, address, timeout). Spring AI 2.0.2 always sends `web_search_20260209`, which runs searches inside code execution; on the real run that hit "Server tool use limit exceeded" and Spring AI skipped those blocks ("Unsupported content block type"). The new path sends the basic `web_search_20250305` (no code execution), at most 3 searches, the child-safe site list when it applies, carries on a `pause_turn` (at most twice), counts tokens and searches across every request, and keeps only the answer after the last search. `SpringAiProviderClient` takes a `searcher`; a provider without one still refuses search calls.
+- **Sonnet 5.5 for sources and diagrams:** it's now Anthropic's first LARGE model in `application.yml` (the tier's default), so both large routes use it; an owner can pin Opus 5.5 with `modelId`. Verified for real: one source search on Sonnet 5.5 returned three real pages (NASA Science, EarthSky, Space.com) in 6 s for 7.5¢ (24,927 tokens in, 3 searches), and all three open with matching titles.
+- **Diagrams drawn at once:** `LessonWriter.drawAll` draws a lesson's diagrams on the `llmExecutor`'s virtual threads and waits for all of them, keeping their order; an unavailable safety check still stops the lesson.
+- **The learner's words checked while the reply is written:** `SafetyLayer.admitting` runs LAA's own rules at once (`Moderation.refusedByRules`: a refusal is still a plain 400 before any work), then the AI check on its own thread. The preface, the tutor chat and practice call `Admission.await()` after writing the reply and before sending or saving anything. A message only the AI check refuses ends a stream with an `error` event, which the app already shows like any refusal; nothing is sent or stored. `admit` is now the same check, waited for at once.
+- **Measured and left:** rewrites happen for about 1 lesson in 4 (4 of 19 writer runs), so *rewrite only what failed* gets its own issue; the lesson context grows only about 60 tokens a lesson (*Reading the Stars*: 763 to 1,067 tokens over 6 lessons), so nothing changes there. Prompt caching: not now (the owner's call).
+- **Practice provider:** `FakeBehaviour.setDelay` and `mostAtOnce` let tests see which calls ran at the same time.
+- **Docs:** release notes 0.22, `CLAUDE.md` (sources, diagrams, streaming endpoints, `admitting`).
+
+**Expected effect:** about 36¢ to about 17¢ a lesson (sources about 7.5¢, diagrams about 4.5¢ each), about a minute less per lesson with two diagrams, about 3 s less per chat turn.
+
+**Verified**
+- **Server tests:** `AnthropicSearchTest` (against a stand-in Anthropic API: the basic tool, its limits and sites, never code execution; only the final answer; a paused turn carried on with tokens and searches summed), `LessonDiagramsTest` (both diagrams at once, in order), `ModerationApiTest` (a message only the AI check refuses, in the tutor chat, the preface and practice: checked alongside the reply, nothing sent or saved), `SafetyLayerTest` (`admitting`: LAA's rules refuse at once with no AI call; the AI check answers on `await`; a check that can't run says so). `TutorApiTest` now expects a practice answer whose check is down to be graded alongside and thrown away (503, nothing saved). All 342 pass.
+- **App:** typecheck and lint clean (no app change: a stream's `error` event already shows like a refusal).
+- **Browser walk-through** (`./e2e/run.sh book`): every step passes, including the preface and practice, with no console errors.
 
 ## The mission card: Keep in mind and Saving for later (done 2026-12-05)
 

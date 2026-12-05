@@ -41,6 +41,20 @@ class LessonDiagramsTest extends IntegrationTest {
                 + "AND textbook_id = :t AND call = 'DIAGRAM'").param("t", java.util.UUID.fromString(id)).query(Long.class).single()).isEqualTo(2);
     }
 
+    /** Issue #91: each diagram is about a minute of AI time, so a lesson's two are drawn at the same time. */
+    @Test
+    void aLessonsDiagramsAreDrawnAtTheSameTimeAndKeepTheirOrder() {
+        String learner = login("diagrams-at-once@test.dev");
+        String id = activeTextbook(learner);
+        fakes.setCanned(Calls.LESSON_WRITE, lessonWithDiagrams(2));
+        fakes.setDelay(Calls.DIAGRAM, java.time.Duration.ofMillis(400));
+        ok(writeNext(learner, id));
+        assertThat(fakes.mostAtOnce(Calls.DIAGRAM)).as("both drawn at once").isEqualTo(2);
+        List<String> captions = get("/textbooks/" + id + "/lessons/1", learner).body().get("blocks").valueStream()
+                .filter(b -> b.get("type").asString().equals("diagram")).map(b -> b.get("caption").asString()).toList();
+        assertThat(captions).containsExactly("Tap each stage. 1", "Tap each stage. 2");
+    }
+
     @Test
     void aPageThatKeepsReachingOutIsRedrawnOnceThenLeftOut() {
         String learner = login("reaching@test.dev");

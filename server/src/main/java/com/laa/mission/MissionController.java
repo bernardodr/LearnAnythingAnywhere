@@ -86,11 +86,12 @@ class MissionController {
         Textbook tb = textbooks.requireForUser(id, userId);
         String answer = request == null ? null : request.content();
         interview.checkTurn(tb, answer);
-        safety.admit(userId, id, answer);
+        // LAA's own rules answer now; the AI check runs while the reply is written (the turn waits for it).
+        SafetyLayer.Admission admission = safety.admitting(userId, id, answer);
 
         return Sse.stream(executor, "Mission turn for textbook " + id,
                 "The interviewer couldn’t reply just now. Your answer wasn’t lost: send it again.",
-                sse -> interview.turn(tb, userId, answer, new MissionInterview.Events() {
+                sse -> interview.turn(tb, userId, answer, admission, new MissionInterview.Events() {
                     @Override
                     public void token(String text) {
                         sse.send("token", Map.of("text", text));
