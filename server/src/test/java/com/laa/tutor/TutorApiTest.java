@@ -139,12 +139,13 @@ class TutorApiTest extends IntegrationTest {
         safetyCheckOnFakeB();
         fakes.set(Provider.FAKE_B, FailureMode.SERVER_ERROR);
 
-        // The answer can't be checked, so it fails closed before grading: nothing is graded, shown or saved.
+        // The answer can't be checked, so it fails closed: nothing is shown or saved. The grading ran alongside the check
+        // (issue #91) and is thrown away.
         Resp r = attempt(learner, p, "One small step.");
         assertThat(r.status()).isEqualTo(503);
         assertThat(r.body().get("detail").asString()).contains("safety check", "try again");
         assertThat(jdbc.sql("SELECT count(*) FROM attempts").query(Long.class).single()).isZero();
-        assertThat(jdbc.sql("SELECT count(*) FROM model_runs WHERE task = 'GRADE'").query(Long.class).single()).isZero();
+        assertThat(r.raw()).doesNotContain("coachingMove");
     }
 
     @Test

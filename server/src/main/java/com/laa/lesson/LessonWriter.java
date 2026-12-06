@@ -6,10 +6,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutorService;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -45,7 +49,8 @@ import tools.jackson.databind.json.JsonMapper;
  * <p><b>Diagrams.</b> The lesson writer may mark up to two places where a picture would help (DIAGRAM blocks, each a
  * brief and a caption). Once the lesson has passed, each brief goes to the diagram writer ({@code Calls.DIAGRAM}),
  * which returns a small interactive page. A page that breaks {@link DiagramRules} is sent back once with the reasons;
- * then {@link LessonChecks#withDiagrams} has the final say. A diagram that can't be drawn (the writer is down, or its
+ * then {@link LessonChecks#withDiagrams} has the final say. A lesson's diagrams are drawn at the same time, on the AI
+ * executor's virtual threads (issue #91: each takes about a minute), and checked together. A diagram that can't be drawn (the writer is down, or its
  * answer is the wrong shape, or the daily allowance runs out mid-lesson) or doesn't pass is left out, and the lesson
  * is saved without it. So diagrams can make a lesson better, but never stop one. The one exception is the safety check
  * itself being down: then nothing is saved, as everywhere in LAA.
@@ -65,15 +70,18 @@ public class LessonWriter {
     private final LessonChecks checks;
     private final SourceFinder sources;
     private final JsonMapper json;
+    /** Virtual threads, so a lesson's diagrams are drawn at the same time. */
+    private final ExecutorService executor;
 
     LessonWriter(LlmGateway gateway, TeachingContext teaching, LessonRepository lessons, LessonChecks checks, SourceFinder sources,
-                 JsonMapper json) {
+                 JsonMapper json, @Qualifier("llmExecutor") ExecutorService executor) {
         this.gateway = gateway;
         this.teaching = teaching;
         this.lessons = lessons;
         this.checks = checks;
         this.sources = sources;
         this.json = json;
+        this.executor = executor;
     }
 
     public Written writeNext(Textbook tb, UUID userId, GenerationProfile profile, Jobs.Progress progress) {
@@ -131,11 +139,7 @@ public class LessonWriter {
             };
             if (!lesson.result().diagrams().isEmpty()) {
                 progress.stage("draw", "Drawing the diagrams");
-                Map<String, LessonChecks.Drawn> drawn = new LinkedHashMap<>();
-                for (var diagram : lesson.result().diagrams().entrySet()) {
-                    draw(diagram.getValue(), seq, lesson.draft(), vars, userId, tb, profile).ifPresent(d -> drawn.put(diagram.getKey(), d));
-                }
-                lesson = checks.withDiagrams(lesson, drawn, about);
+                lesson = checks.withDiagrams(lesson, drawAll(lesson, seq, vars, userId, tb, profile), about);
             }
             if (!lesson.changes().isEmpty()) log.info("Lesson {} for textbook {}: {}", seq, tb.id(), lesson.changes());
 
@@ -150,6 +154,30 @@ public class LessonWriter {
             throw new ApiException(HttpStatus.BAD_GATEWAY,
                     "The lesson came back in the wrong shape twice, so it wasn’t saved. Please try again.");
         }
+    }
+
+    /**
+     * Draws all of a lesson's diagrams at the same time (each is its own AI call, about a minute long) and waits for
+     * them all. The result keeps the lesson's order; one that couldn't be drawn is simply missing.
+     *
+     * @throws Moderation.Unavailable if one of them hit an unavailable safety check (HTTP 503): nothing is saved
+     */
+    private Map<String, LessonChecks.Drawn> drawAll(LessonChecks.CheckedLesson lesson, int seq, Map<String, String> vars,
+                                                    UUID userId, Textbook tb, GenerationProfile profile) {
+        Map<String, CompletableFuture<Optional<LessonChecks.Drawn>>> pending = new LinkedHashMap<>();
+        for (var diagram : lesson.result().diagrams().entrySet()) {
+            pending.put(diagram.getKey(), CompletableFuture.supplyAsync(
+                    () -> draw(diagram.getValue(), seq, lesson.draft(), vars, userId, tb, profile), executor));
+        }
+        Map<String, LessonChecks.Drawn> drawn = new LinkedHashMap<>();
+        try {
+            for (var p : pending.entrySet()) p.getValue().join().ifPresent(d -> drawn.put(p.getKey(), d));
+        } catch (CompletionException e) {
+            // draw() keeps every failure to itself except those that must stop the lesson: pass them on as they were.
+            if (e.getCause() instanceof RuntimeException cause) throw cause;
+            throw e;
+        }
+        return drawn;
     }
 
     /**

@@ -63,8 +63,15 @@ public class TutorChat {
         }
     }
 
-    /** One turn. Blocks until done; call {@link #check} and {@link SafetyLayer#admit} first. */
-    public void turn(Textbook tb, Lesson lesson, UUID userId, String message, Events events) {
+    /**
+     * One turn: the tutor's reply, checked before it's sent, then the message and reply stored together. Blocks until
+     * done; call {@link #check} first.
+     *
+     * @param admission the check of the learner's message, started by {@link SafetyLayer#admitting}: the reply is
+     *                  written meanwhile, and nothing is sent or stored until it has passed
+     * @throws com.laa.web.ApiException 400 if the check refused the message (nothing is sent or stored)
+     */
+    public void turn(Textbook tb, Lesson lesson, UUID userId, String message, SafetyLayer.Admission admission, Events events) {
         List<StoredMessage> thread = chats.lessonThread(lesson.id());
         List<ChatMessage> history = new ArrayList<>();
         for (StoredMessage m : thread.subList(Math.max(0, thread.size() - HISTORY), thread.size())) history.add(m.toChat());
@@ -74,6 +81,7 @@ public class TutorChat {
         PromptContext ctx = new PromptContext(vars, history, message.strip(), userId, tb.id(), Origin.APP);
 
         String text = safety.reply(Calls.TUTOR_REPLY, ctx, "…");
+        admission.await(); // the learner's message must have passed before anything of this turn is sent or stored
         events.token(text);
         UUID id = chats.appendLessonTurn(tb.id(), lesson.id(), message.strip(), text);
         events.done(id);

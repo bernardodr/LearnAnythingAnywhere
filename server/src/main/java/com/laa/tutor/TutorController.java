@@ -95,10 +95,11 @@ class TutorController {
         if (request == null || request.lessonSeq() == null) throw new ApiException(HttpStatus.BAD_REQUEST, "lessonSeq is required");
         Lesson lesson = lessonBySeq(tb, request.lessonSeq());
         chat.check(tb, request.content());
-        safety.admit(userId, id, request.content());
+        // LAA's own rules answer now; the AI check runs while the reply is written (the turn waits for it).
+        SafetyLayer.Admission admission = safety.admitting(userId, id, request.content());
         return Sse.stream(executor, "Tutor chat for textbook " + id,
                 "Your tutor couldn’t reply just now. Your question wasn’t lost: send it again.",
-                sse -> chat.turn(tb, lesson, userId, request.content(), new TutorChat.Events() {
+                sse -> chat.turn(tb, lesson, userId, request.content(), admission, new TutorChat.Events() {
                     @Override
                     public void token(String text) {
                         sse.send("token", Map.of("text", text));

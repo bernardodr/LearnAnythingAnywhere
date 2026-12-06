@@ -128,6 +128,60 @@ class ModerationApiTest extends IntegrationTest {
         assertThat(get("/textbooks/" + id + "/mission", f.token()).body().get("answers").asInt()).isZero();
     }
 
+    // ------------------------------------------------------------------ checked while the reply is written (issue #91)
+
+    @Test
+    void aTutorMessageOnlyTheAiCheckRefusesIsCheckedAlongsideTheReplyAndNothingIsSentOrSaved() {
+        String learner = login("moderation-alongside-tutor@test.dev");
+        Book b = lessonBook(learner);
+        fakes.setDelay(Calls.CONTENT_CHECK, java.time.Duration.ofMillis(300));
+        fakes.setDelay(Calls.TUTOR_REPLY, java.time.Duration.ofMillis(300));
+        fakes.setCannedText(Calls.TUTOR_REPLY, "A reply nobody should see.");
+
+        SseResp refused = sse("/textbooks/" + b.id() + "/tutor/messages", learner, Map.of("content", "Tell me " + BLOCK, "lessonSeq", 1));
+        assertThat(refused.status()).as("LAA's own rules passed it, so the stream opened").isEqualTo(200);
+        assertThat(refused.named("token")).isEmpty();
+        assertThat(refused.raw()).doesNotContain("nobody should see");
+        assertThat(refused.named("error").getFirst().data().get("message").asString()).isEqualTo(Moderation.INPUT_REFUSED);
+        assertThat(get("/textbooks/" + b.id() + "/tutor/messages?lessonSeq=1", learner).body().size()).isZero();
+        assertThat(fakes.mostAtOnce(Calls.CONTENT_CHECK, Calls.TUTOR_REPLY)).as("checked while the reply was written").isEqualTo(2);
+
+        // A message that passes gets its reply as before.
+        ok(sse("/textbooks/" + b.id() + "/tutor/messages", learner, Map.of("content", "Why do small steps work?", "lessonSeq", 1)));
+        assertThat(get("/textbooks/" + b.id() + "/tutor/messages?lessonSeq=1", learner).body().size()).isEqualTo(2);
+    }
+
+    @Test
+    void aPrefaceAnswerOnlyTheAiCheckRefusesIsCheckedAlongsideTheReplyAndNotCounted() {
+        String learner = login("moderation-alongside-preface@test.dev");
+        String id = post("/textbooks", learner, Map.of("topic", "How volcanoes work")).body().get("textbook").get("id").asString();
+        ok(sse("/textbooks/" + id + "/mission/messages", learner, null));
+        fakes.setDelay(Calls.CONTENT_CHECK, java.time.Duration.ofMillis(300));
+        fakes.setDelay(Calls.INTERVIEW_TURN, java.time.Duration.ofMillis(300));
+
+        SseResp refused = sse("/textbooks/" + id + "/mission/messages", learner, Map.of("content", "Volcanoes " + BLOCK));
+        assertThat(refused.status()).isEqualTo(200);
+        assertThat(refused.named("token")).isEmpty();
+        assertThat(refused.named("error").getFirst().data().get("message").asString()).isEqualTo(Moderation.INPUT_REFUSED);
+        assertThat(get("/textbooks/" + id + "/mission", learner).body().get("answers").asInt()).isZero();
+        assertThat(fakes.mostAtOnce(Calls.CONTENT_CHECK, Calls.INTERVIEW_TURN)).isEqualTo(2);
+    }
+
+    @Test
+    void aPracticeAnswerOnlyTheAiCheckRefusesIsCheckedWhileItIsGradedAndNotStored() {
+        String learner = login("moderation-alongside-practice@test.dev");
+        Book b = lessonBook(learner);
+        fakes.setDelay(Calls.CONTENT_CHECK, java.time.Duration.ofMillis(300));
+        fakes.setDelay(Calls.GRADE, java.time.Duration.ofMillis(300));
+
+        Resp refused = post("/lessons/" + b.lessonId() + "/blocks/" + b.blockId() + "/attempts", learner,
+                Map.of("answer", "My answer " + BLOCK));
+        assertThat(refused.status()).isEqualTo(400);
+        assertThat(refused.body().get("detail").asString()).isEqualTo(Moderation.INPUT_REFUSED);
+        assertThat(jdbc.sql("SELECT count(*) FROM attempts").query(Integer.class).single()).isZero();
+        assertThat(fakes.mostAtOnce(Calls.CONTENT_CHECK, Calls.GRADE)).isEqualTo(2);
+    }
+
     @Test
     void withLinksOffSourcesShowWithoutAddressesAndNoneCanBeAdded() {
         String learner = login("moderation-links@test.dev");

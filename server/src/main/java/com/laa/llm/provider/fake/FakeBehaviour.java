@@ -1,8 +1,10 @@
 package com.laa.llm.provider.fake;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Component;
@@ -31,7 +33,12 @@ public class FakeBehaviour {
     private final Map<Call, String> canned = new HashMap<>();
     private final Map<Call, String> cannedText = new HashMap<>();
     private final Map<Call, String> lastSystem = new HashMap<>();
+    private final Map<Call, Duration> delays = new HashMap<>();
+    private final List<Span> spans = new ArrayList<>();
     private volatile Duration hang = Duration.ofSeconds(30);
+
+    /** One reply from the practice provider, from the moment it was asked to the moment it finished (nanoTime). */
+    private record Span(Call call, long start, long end) {}
 
     /** Pins the reply to exactly this call ({@code json} as-is; the gateway still validates it). */
     public synchronized void setCanned(StructuredCall<?> call, String json) {
@@ -61,6 +68,34 @@ public class FakeBehaviour {
 
     synchronized String cannedText(Call call) {
         return cannedText.get(call);
+    }
+
+    /**
+     * Makes every reply to this call take this long, so tests can see which calls run at the same time (with
+     * {@link #mostAtOnce}): a lesson's diagrams, or a learner's message checked while its reply is written.
+     */
+    public synchronized void setDelay(Call call, Duration delay) {
+        delays.put(call, delay);
+    }
+
+    synchronized Duration delay(Call call) {
+        return delays.getOrDefault(call, Duration.ZERO);
+    }
+
+    synchronized void ran(Call call, long start, long end) {
+        spans.add(new Span(call, start, end));
+    }
+
+    /** The most replies to these calls that were ever running at once since the last reset (1 if they took turns). */
+    public synchronized int mostAtOnce(Call... calls) {
+        List<Call> wanted = List.of(calls);
+        List<Span> mine = spans.stream().filter(s -> wanted.contains(s.call())).toList();
+        int most = 0;
+        for (Span s : mine) { // at each start, count the replies running then
+            int running = (int) mine.stream().filter(o -> o.start() <= s.start() && s.start() < o.end()).count();
+            most = Math.max(most, running);
+        }
+        return most;
     }
 
     public synchronized FailureMode mode(Provider provider) {
@@ -94,6 +129,8 @@ public class FakeBehaviour {
         canned.clear();
         cannedText.clear();
         lastSystem.clear();
+        delays.clear();
+        spans.clear();
         hang = Duration.ofSeconds(30);
     }
 }
