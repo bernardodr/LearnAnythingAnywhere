@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { type AccessibilityActionEvent, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Polygon, Rect, Stop } from 'react-native-svg';
 
 import { Motif, motifOrDefault } from '@/components/Motif';
 import type { Textbook } from '@/lib/types';
@@ -116,6 +116,42 @@ export const MOVE_ACTIONS = [
 /** What a cover can be asked to do besides opening: moving it in the library (screen readers' actions). */
 export type CoverMove = 'earlier' | 'later';
 
+/** How far the ribbon reaches in under the book, so no gap shows where it goes in. */
+const RIBBON_TUCK = 2;
+
+/**
+ * The reading ribbon (issue #81): a bookmark coming out from between the pages of the book being read, as in the
+ * mockup. Whatever holds it draws it *before* the book, so the cover or spine hides all of it except its end above the
+ * top edge (issue #94: it used to lie across the cover). Its end is cut at a slant, and a little shade where it goes in
+ * makes it read as tucked inside. It keeps its terracotta in dark mode. Decorative: the book's label says it's the one
+ * being read.
+ *
+ * @param left where it comes out, measured from the book's left edge
+ * @param width how wide it is
+ * @param rise how much of it shows above the book
+ */
+export function Ribbon({ left, width, rise }: { left: number; width: number; rise: number }) {
+  // Gradient ids must be unique on a web page (each cover draws its own gradients too).
+  const id = useId().replace(/:/g, '');
+  const height = rise + RIBBON_TUCK;
+  const slant = width * 0.35;
+  return (
+    <View testID="reading-ribbon" accessible={false} style={{ position: 'absolute', left, top: -rise, width, height }}>
+      <Svg width={width} height={height}>
+        <Defs>
+          {/* Darker towards the book's edge, where the pages close over it. */}
+          <LinearGradient id={`tuck${id}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#000000" stopOpacity={0} />
+            <Stop offset="1" stopColor="#000000" stopOpacity={0.35} />
+          </LinearGradient>
+        </Defs>
+        <Polygon points={`0,${slant} ${width},0 ${width},${height} 0,${height}`} fill={colors.ribbon} />
+        <Rect x={0} y={height - 6} width={width} height={6} fill={`url(#tuck${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
 /**
  * Ink or ivory for a title on this cloth, whichever contrasts more: ochre takes ink, the darker cloths take ivory.
  * Uses relative luminance, so a cover colour from before the palette change still gets a readable title. Always the
@@ -138,7 +174,8 @@ export function titleColorOn(cloth: string) {
  *
  * @param book the textbook: its title, cloth (`coverColor`) and motif (`coverMotif`)
  * @param width the cover's width; the height follows from `COVER_RATIO`, and the type and motif scale with it
- * @param ribbon a ribbon bookmark out of the top: only on the book being read (`readingNow`)
+ * @param ribbon the reading ribbon, coming out of the top from behind the cover: only on the book being read
+ * (`readingNow`)
  */
 export function BookFace({ book, width, ribbon = false }: {
   book: Pick<Textbook, 'title' | 'coverColor' | 'coverMotif'>;
@@ -156,37 +193,39 @@ export function BookFace({ book, width, ribbon = false }: {
   const titleSize = Math.max(12, Math.min(width * (book.title.length > 26 ? 0.125 : 0.15), textWidth / (longestWord * 0.64)));
   const motifSize = width * 0.5;
   return (
-    <View style={[styles.face, { width, height, backgroundColor: book.coverColor }]} accessible={false}
-      importantForAccessibility="no-hide-descendants">
-      <MaterialGrain cloth={book.coverColor} width={width} height={height} cut={book.title} radius={3} />
-      <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-        <Defs>
-          {/* Light from the top left, falling off towards the bottom right. */}
-          <LinearGradient id={`light${id}`} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.12} />
-            <Stop offset="0.55" stopColor="#FFFFFF" stopOpacity={0} />
-            <Stop offset="1" stopColor="#000000" stopOpacity={0.14} />
-          </LinearGradient>
-          {/* The spine's hinge: a darker band, then a thin crease of light where the board bends. */}
-          <LinearGradient id={`spine${id}`} x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor="#000000" stopOpacity={0.3} />
-            <Stop offset="0.055" stopColor="#000000" stopOpacity={0.12} />
-            <Stop offset="0.07" stopColor="#FFFFFF" stopOpacity={0.14} />
-            <Stop offset="0.085" stopColor="#000000" stopOpacity={0.06} />
-            <Stop offset="0.12" stopColor="#000000" stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        <Rect width={width} height={height} fill={`url(#light${id})`} />
-        <Rect width={width} height={height} fill={`url(#spine${id})`} />
-      </Svg>
-      {ribbon ? <View style={[styles.ribbon, { left: width * 0.14, width: Math.max(6, width * 0.05) }]} /> : null}
-      <View style={[styles.inner, { paddingTop: width * 0.13, paddingLeft: width * 0.17, paddingRight: width * 0.08 }]}>
-        <Text style={[styles.title, { color: ink, fontSize: titleSize, lineHeight: titleSize * 1.12 }]} numberOfLines={5}>
-          {book.title}
-        </Text>
-      </View>
-      <View style={[styles.motif, { bottom: width * 0.12, left: width * 0.04 + (width - motifSize) / 2 }]}>
-        <Motif name={motifOrDefault(book.coverMotif)} size={motifSize} color={ink} strokeWidth={width < 120 ? 2.4 : 1.7} />
+    <View style={{ width, height }} accessible={false} importantForAccessibility="no-hide-descendants">
+      {/* The ribbon comes first, so the cover is drawn over it and only its end shows above the top edge. */}
+      {ribbon ? <Ribbon left={width * 0.14} width={Math.max(6, width * 0.05)} rise={Math.max(9, width * 0.06)} /> : null}
+      <View style={[styles.face, { width, height, backgroundColor: book.coverColor }]}>
+        <MaterialGrain cloth={book.coverColor} width={width} height={height} cut={book.title} radius={3} />
+        <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
+          <Defs>
+            {/* Light from the top left, falling off towards the bottom right. */}
+            <LinearGradient id={`light${id}`} x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.12} />
+              <Stop offset="0.55" stopColor="#FFFFFF" stopOpacity={0} />
+              <Stop offset="1" stopColor="#000000" stopOpacity={0.14} />
+            </LinearGradient>
+            {/* The spine's hinge: a darker band, then a thin crease of light where the board bends. */}
+            <LinearGradient id={`spine${id}`} x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0" stopColor="#000000" stopOpacity={0.3} />
+              <Stop offset="0.055" stopColor="#000000" stopOpacity={0.12} />
+              <Stop offset="0.07" stopColor="#FFFFFF" stopOpacity={0.14} />
+              <Stop offset="0.085" stopColor="#000000" stopOpacity={0.06} />
+              <Stop offset="0.12" stopColor="#000000" stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Rect width={width} height={height} fill={`url(#light${id})`} />
+          <Rect width={width} height={height} fill={`url(#spine${id})`} />
+        </Svg>
+        <View style={[styles.inner, { paddingTop: width * 0.13, paddingLeft: width * 0.17, paddingRight: width * 0.08 }]}>
+          <Text style={[styles.title, { color: ink, fontSize: titleSize, lineHeight: titleSize * 1.12 }]} numberOfLines={5}>
+            {book.title}
+          </Text>
+        </View>
+        <View style={[styles.motif, { bottom: width * 0.12, left: width * 0.04 + (width - motifSize) / 2 }]}>
+          <Motif name={motifOrDefault(book.coverMotif)} size={motifSize} color={ink} strokeWidth={width < 120 ? 2.4 : 1.7} />
+        </View>
       </View>
     </View>
   );
@@ -243,7 +282,5 @@ const styles = themed(() => StyleSheet.create({
   inner: { flex: 1 },
   title: { fontFamily: fonts.serifSemiBold, letterSpacing: -0.2 },
   motif: { position: 'absolute' },
-  // The reading ribbon: a bookmark coming out of the top of the book being read.
-  ribbon: { position: 'absolute', top: -8, height: 26, backgroundColor: colors.ribbon, borderRadius: 1 },
   caption: { fontFamily: fonts.serifItalic, fontSize: 15, lineHeight: 21, color: colors.accent, marginTop: 12, textAlign: 'center' },
 }));

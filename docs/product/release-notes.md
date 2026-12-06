@@ -6,6 +6,15 @@ What's new in each release of Learn Anything Anywhere, newest first. Each featur
 
 ---
 
+## 0.23: The ribbon inside your book
+*6 December 2026*
+
+### Changed
+
+- **The reading ribbon sits inside the book.** The red ribbon on the book you're reading now comes out from between its pages, with just its end showing above the top, like a real bookmark, instead of lying across the cover. [Your library →](guide/01-getting-started.md#your-library)
+
+---
+
 ## 0.22: Faster lessons and replies
 *5 December 2026*
 

@@ -14,7 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { bookLabel, Cover, COVER_RATIO, type CoverMove, MaterialGrain, MOVE_ACTIONS, readingNow, titleColorOn, volumeNumeral } from '@/components/Cover';
+import { bookLabel, Cover, COVER_RATIO, type CoverMove, MaterialGrain, MOVE_ACTIONS, readingNow, Ribbon, titleColorOn, volumeNumeral } from '@/components/Cover';
 import type { Textbook } from '@/lib/types';
 import { colors, fonts, minTouch, themed, type } from '@/theme';
 
@@ -442,9 +442,10 @@ function Spine({ book, size, reading, onPress, onMove }: {
       accessibilityActions={MOVE_ACTIONS}
       onAccessibilityAction={(e: AccessibilityActionEvent) => onMove(e.nativeEvent.actionName === 'moveEarlier' ? 'earlier' : 'later')}
       style={{ width: size.w, height: size.h }}>
+      {/* The ribbon comes first, so the spine is drawn over it and only its end shows above the top. */}
+      {reading ? <Ribbon left={size.w - 19} width={7} rise={10} /> : null}
       <View style={[styles.spine, { backgroundColor: book.coverColor }]}>
         <MaterialGrain cloth={book.coverColor} width={size.w} height={size.h} cut={book.title} radius={2} />
-        {reading ? <View style={styles.ribbon} /> : null}
         <View style={styles.edgeLight} />
         <View style={styles.edgeShade} />
         <View style={[styles.band, { top: 12 }]} />
@@ -505,6 +506,4 @@ const styles = themed(() => StyleSheet.create({
     fontSize: 10,
     letterSpacing: 1,
   },
-  // The reading ribbon: a bookmark poking out of the top of the book being read.
-  ribbon: { position: 'absolute', top: -10, right: 12, width: 7, height: 22, backgroundColor: colors.ribbon, borderRadius: 1 },
 }));

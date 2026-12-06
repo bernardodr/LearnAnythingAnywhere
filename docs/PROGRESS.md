@@ -24,7 +24,23 @@
 | Production: GitHub Actions pipeline, Hetzner server, web, App Store, Google Play (user request) | 🚧 Phase 1 steps 1–3 and 8 and Phase 3 done; **live at https://learnanythinganywhere.app** (2026-11-22); working through the web-beta checklist (`docs/PRODUCTION-PLAN.md`, *The web beta first*). Tasks are GitHub issues on the *LAA production* board; the process is `docs/WORKFLOW.md` |
 | The mission card: Keep in mind and Saving for later, always filled in (owner feedback; issue #89) | ✅ Done (2026-12-05) |
 | Faster, cheaper lessons: sources that work, Sonnet for sources and diagrams, less waiting (issue #91) | ✅ Done (2026-12-05) |
-| A fresh look: Warm Editorial Minimalism, the owner's design brief (user request; `docs/DESIGN.md`, issue #67) | 🚧 Milestones 1–2 of 5 done: foundation, covers with motifs, the library (2026-11-24); the book page, starting a book, the preface (2026-11-25). Owner feedback (2026-11-26): leather and linen, arranging from the book page, readable and more hands-on diagrams (#78); no em dashes and the reading ribbon (#80, #81); sources for every lesson (#82); the familiarity slider (#83); dark mode (#85). Next: reading (#70) |
+| A fresh look: Warm Editorial Minimalism, the owner's design brief (user request; `docs/DESIGN.md`, issue #67) | 🚧 Milestones 1–2 of 5 done: foundation, covers with motifs, the library (2026-11-24); the book page, starting a book, the preface (2026-11-25). Owner feedback (2026-11-26): leather and linen, arranging from the book page, readable and more hands-on diagrams (#78); no em dashes and the reading ribbon (#80, #81); sources for every lesson (#82); the familiarity slider (#83); dark mode (#85). Owner feedback (2026-12-06): the ribbon inside the book (#94). Next: reading (#70) |
+
+## The reading ribbon inside the book (done 2026-12-06)
+
+Issue #94, part of #67. The owner, with a screenshot of a cover in dark mode: "can you please fix the red bookmark so that its inside the book not ontop of the book cover"
+
+**Done**
+- **`Ribbon`** (`Cover.tsx`): the reading ribbon as its own piece, drawn *before* the book, so the cover or spine hides it except for its end above the top edge (it reaches 2 points under, so no gap shows). Its end is cut at a slant, as in the mockup, and it darkens where it goes in. Before, it was drawn on the cover and ran 18 points down across the leather.
+- **`BookFace`** (the library and the book page) and the library's **spines** both draw it first. The cover is now wrapped in a plain view of the same size, which holds the ribbon and then the cover. Nothing changed about which book wears it.
+- **Docs:** release notes 0.23, the guide's *Your library*, `DESIGN.md` (*Books*), and the library screenshots in `docs/design/screens/`.
+
+**Verified**
+- **`./e2e/run.sh library`:** a new check, on a cover and on a spine, asks the browser what it finds just above and just below the book's top edge, in the middle of the ribbon. It finds the ribbon above and the book below, on the book read last only. Against the old ribbon, it fails with "just below the top edge, the book covers the ribbon". All 9 steps pass, dark mode included. The drag step failed once, while the books were still gliding back from spines, and passed on the next run; the walk-through now waits for them to settle, as it already did after switching to spines.
+- **`./e2e/run.sh book`:** all 10 steps pass, ending with the new book wearing the ribbon.
+- **App:** typecheck and lint clean. No server changes.
+
+**Not covered:** iPhone and Android. The drawing order is the same there, so the cover should hide the ribbon as it does on the web, but that hasn't been seen on a phone.
 
 ## Faster, cheaper lessons (done 2026-12-05)
 

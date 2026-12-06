@@ -41,6 +41,27 @@ const order = () => evaluate(`[...document.querySelectorAll('[role="button"][ari
   .map((e) => ({ t: e.getAttribute('aria-label').split(',')[0], r: e.getBoundingClientRect() }))
   .sort((a, b) => (Math.round(a.r.y / 40) - Math.round(b.r.y / 40)) || (a.r.x - b.r.x)).map((x) => x.t)`); // rows first (a cover's
 // lift or glide can leave it a pixel higher than its neighbour), then left to right
+// The reading ribbon comes out from between the pages (issue #94): its end shows above the book, and the book (cover or
+// spine, drawn after it) hides the rest. Checked by what the browser finds just above and just below the book's top
+// edge, in the middle of the ribbon. Exactly one book wears it.
+const ribbonTucked = async (where) => {
+  await evaluate(`document.querySelector('[data-testid="reading-ribbon"]').scrollIntoView({ block: 'center' })`);
+  await sleep(200);
+  const r = await evaluate(`(() => {
+    const ribbons = document.querySelectorAll('[data-testid="reading-ribbon"]');
+    const ribbon = ribbons[0], book = [...ribbon.parentElement.children].find((c) => c !== ribbon);
+    const rb = ribbon.getBoundingClientRect(), bb = book.getBoundingClientRect();
+    const x = rb.left + rb.width / 2;
+    const at = (y) => document.elementFromPoint(x, y);
+    return { count: ribbons.length, rise: Math.round(bb.top - rb.top), above: ribbon.contains(at(bb.top - 3)),
+      onBook: book.contains(at(bb.top + 4)), label: ribbon.closest('[role="button"]')?.getAttribute('aria-label') ?? '' };
+  })()`);
+  assert.equal(r.count, 1, `${where}: one ribbon`);
+  assert.match(r.label, /^The Night Sky, volume 1\./, `${where}: on the book read last`);
+  assert.ok(r.rise >= 8, `${where}: its end shows above the book (${r.rise}px)`);
+  assert.ok(r.above, `${where}: just above the top edge, the ribbon shows`);
+  assert.ok(r.onBook, `${where}: just below the top edge, the book covers the ribbon`);
+};
 
 try {
   await send('Storage.clearDataForOrigin', { origin: new URL(APP).origin, storageTypes: 'all' });
@@ -91,6 +112,7 @@ try {
     .filter((e) => e.textContent.includes('Continue reading')).map((e) => e.getAttribute('aria-label'))`);
   assert.equal(reading.length, 1, 'one book says "Continue reading"');
   assert.match(reading[0], /^The Night Sky, volume 1\. The book you’re reading\./, 'the book read last, and a screen reader hears it');
+  await ribbonTucked('cover');
   // No word in a title is split across two lines ("Computer / s Think"): each word's characters share one line.
   const split = await evaluate(`[...document.querySelectorAll('[role="button"][aria-label*=", volume "]')].flatMap((e) => {
     const t = [...e.querySelectorAll('div')].find((d) => d.childElementCount === 0 && e.getAttribute('aria-label').startsWith(d.textContent + ','));
@@ -111,10 +133,12 @@ try {
   await click('Spines');
   await waitFor('spines', `[...document.querySelectorAll('[role="button"][aria-label*=", volume "]')].every((e) => e.getBoundingClientRect().width < 70)`);
   await sleep(700); // let the books finish gliding into place
+  await ribbonTucked('spine');
   await shot('library-spines');
   await click('Covers');
   await waitFor('covers again', `[...document.querySelectorAll('[role="button"][aria-label*=", volume "]')].every((e) => e.getBoundingClientRect().width > 100)`);
-  ok('spines and back to covers');
+  await sleep(700); // let the books finish gliding back before one is dragged
+  ok('spines and back to covers; on both, the ribbon comes out from behind the book read last');
 
   // There's no Arrange mode any more (the owner's choice): a book is dragged to its place, and the server keeps it.
   assert.equal(await evaluate(`!!document.querySelector('[aria-label="Arrange your library"]')`), false, 'no Arrange button');
