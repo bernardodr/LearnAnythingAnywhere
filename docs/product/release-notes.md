@@ -6,6 +6,15 @@ What's new in each release of Learn Anything Anywhere, newest first. Each featur
 
 ---
 
+## 0.24: Your privacy, in plain words
+*6 December 2026*
+
+### New
+
+- **A Privacy page.** What LAA keeps about you and your books, why, who else handles it, how long it's kept, and what you can ask us to do with it, in plain words. Find it at the bottom of the title page, on the sign-up form, and at the bottom of **Settings**, or at learnanythinganywhere.app/privacy. [Your privacy →](guide/06-good-to-know.md#your-privacy)
+
+---
+
 ## 0.23: The ribbon inside your book
 *6 December 2026*
 

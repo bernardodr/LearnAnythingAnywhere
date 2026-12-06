@@ -240,7 +240,7 @@ The user asked for the web app in testers' hands before the stores. That needs o
 5. Email sending (Phase 3, step 6; #29).
 6. AI keys and spending limits (Phase 0; #7).
 7. Nightly backups (Phase 3, step 5; #28).
-8. A short privacy page (part of Phase 1, step 6; #16).
+8. ✅ A short privacy page (part of Phase 1, step 6; #16): `/privacy`, done 2026-12-06.
 
 The first deploys use `deploy.sh build main` on the server. CI (Phase 2) and the deploy workflow (Phase 4) follow. Until *Delete your account* (#14) is built, a tester who wants their account deleted emails support, and it's done by hand. The beta is for adults until #9 is settled.
 

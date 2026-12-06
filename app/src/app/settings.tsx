@@ -81,8 +81,8 @@ export default function SettingsScreen() {
       </Text>
       <AppearanceChoice />
 
-      {/* The account: signing out, and for the owner on the web, the owner console. (They lived in the library's
-          header before the facelift, which gives the library a single settings icon instead.) */}
+      {/* The account: signing out, the privacy page, and for the owner on the web, the owner console. (They lived in the
+          library's header before the facelift, which gives the library a single settings icon instead.) */}
       <Divider style={styles.accountRule} />
       <Text style={styles.signedIn}>Signed in as {user.email}</Text>
       <View style={styles.actions}>
@@ -91,6 +91,7 @@ export default function SettingsScreen() {
         ) : null}
         <Button label="Sign out" variant="quiet" onPress={() => void signOut().then(() => router.replace('/'))}
           accessibilityLabel={`Sign out ${user.email}`} />
+        <Button label="Privacy" variant="quiet" onPress={() => router.push('/privacy')} />
       </View>
     </Page>
   );
