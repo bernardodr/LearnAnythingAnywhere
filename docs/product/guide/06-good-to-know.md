@@ -40,6 +40,12 @@ AI costs money each time it writes, so LAA has two daily limits, set by the peop
 
 Both start again at **midnight UTC**. The allowance is for the account, so a child using a parent's account shares it.
 
+## Your privacy
+
+LAA's **Privacy** page explains, in plain words, what LAA keeps about you and your books, why, who else handles it, how long it's kept, and what you can ask for: a copy of your information, a correction, or deleting your account. Open it from the bottom of the title page, from the sign-up form, or at the bottom of **Settings**. Anyone can read it, signed in or not, at [learnanythinganywhere.app/privacy](https://learnanythinganywhere.app/privacy).
+
+To ask about your information or delete your account, email **support@learnanythinganywhere.app** from the address on your account.
+
 ## Coming in future releases
 
 - **Signing in with Google or Apple.**

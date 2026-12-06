@@ -21,10 +21,26 @@
 | Arrange your shelf: drag books with light physics (user request) | ✅ Done (2026-11-16) |
 | A shelf of spines: a compact view with the same physics (user request) | ✅ Done (2026-11-16) |
 | A firmer shelf: a solid board, snappy physics, no bounce (user feedback) | ✅ Done (2026-11-16) |
-| Production: GitHub Actions pipeline, Hetzner server, web, App Store, Google Play (user request) | 🚧 Phase 1 steps 1–3 and 8 and Phase 3 done; **live at https://learnanythinganywhere.app** (2026-11-22); working through the web-beta checklist (`docs/PRODUCTION-PLAN.md`, *The web beta first*). Tasks are GitHub issues on the *LAA production* board; the process is `docs/WORKFLOW.md` |
+| Production: GitHub Actions pipeline, Hetzner server, web, App Store, Google Play (user request) | 🚧 Phase 1 steps 1–3 and 8 and Phase 3 done; **live at https://learnanythinganywhere.app** (2026-11-22); working through the web-beta checklist (`docs/PRODUCTION-PLAN.md`, *The web beta first*): the privacy page done 2026-12-06 (#16). Tasks are GitHub issues on the *LAA production* board; the process is `docs/WORKFLOW.md` |
 | The mission card: Keep in mind and Saving for later, always filled in (owner feedback; issue #89) | ✅ Done (2026-12-05) |
 | Faster, cheaper lessons: sources that work, Sonnet for sources and diagrams, less waiting (issue #91) | ✅ Done (2026-12-05) |
 | A fresh look: Warm Editorial Minimalism, the owner's design brief (user request; `docs/DESIGN.md`, issue #67) | 🚧 Milestones 1–2 of 5 done: foundation, covers with motifs, the library (2026-11-24); the book page, starting a book, the preface (2026-11-25). Owner feedback (2026-11-26): leather and linen, arranging from the book page, readable and more hands-on diagrams (#78); no em dashes and the reading ribbon (#80, #81); sources for every lesson (#82); the familiarity slider (#83); dark mode (#85). Owner feedback (2026-12-06): the ribbon inside the book (#94). Next: reading (#70) |
+
+## The privacy page (done 2026-12-06)
+
+Part of #16 (the web beta's privacy page; terms, support and delete-account pages come later). The owner asked for it next, and answered the questions only they could: run by **Dan**, in **London** (so UK GDPR and the ICO), contact `support@learnanythinganywhere.app`, **no AI company named**, deleting an account by email until the button (#14) exists, and **no age statement**.
+
+**Done**
+- **`/privacy`** (`app/src/app/privacy.tsx`), open to anyone, signed in or not: who looks after the information, what's kept, why (contract and legitimate interests), the AI services (what they get, never email or name; no training on it, kept 30 days at most), who else handles it (Hetzner in Germany, Cloudflare for the address and email), transfers outside the UK, how long things are kept (backups: 7 days on the server, 30 on the owner's computer), what the device keeps (no cookies), rights and the ICO, security, and changes. Written from what the code does: the run log never holds what anyone wrote, the sign-in limits keep addresses in memory only, there are no access logs, and learners can't delete a single book yet, so the page doesn't say they can.
+- **Linked** from the bottom of the title page, the sign-up form ("How we look after your information: Privacy") and the bottom of Settings. Back goes where the reader came from, or to the title page when the page was opened straight from its address.
+- **Docs:** release notes 0.24, the guide's *Your privacy* (Good to know), `PRODUCTION-PLAN.md` (web beta step 8), `CLAUDE.md` (the page must stay true to the app; the new walk-through), `README.md`.
+
+**Verified**
+- **New `./e2e/run.sh privacy`:** from the title page to `/privacy` and back, every section there, the support address a link, no AI company named; opened straight from its address, signed out, Back goes to the title page; the sign-up form's link; Settings' link, and back to Settings; no console errors. All 5 steps pass.
+- **App:** typecheck and lint clean. No server changes.
+- **A testing trap found on the way:** a worktree whose `node_modules` is a symlink to the main checkout bundles the *main checkout's* screens, because Expo Router finds `src/app` relative to `node_modules`' real path (components still come from the worktree, through `@/`). The first run tested the wrong screens; the worktree now has its own copy (`cp -cR`, an instant APFS clone).
+
+**Not covered:** not a lawyer's review (#9). The page says data sent abroad is covered by the safeguards UK law requires: that needs a data processing agreement with each AI service and Cloudflare in place, which is the owner's to confirm.
 
 ## No React warnings from icons and cover drawings on the web (done 2026-12-06)
 

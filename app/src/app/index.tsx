@@ -13,7 +13,8 @@ type Mode = 'sign-in' | 'sign-up' | 'dev';
 
 /**
  * Screen 1: the title page. Sign in with email and password, or create an account (accounts are for adults; a child uses
- * a parent's). When the server has dev sign-in on (local development), an email-only sign-in is offered too.
+ * a parent's). When the server has dev sign-in on (local development), an email-only sign-in is offered too. The privacy
+ * page is linked at the bottom, and from the sign-up form.
  */
 export default function TitlePage() {
   const { ready, user, signIn, signUp, devSignIn } = useSession();
@@ -130,10 +131,16 @@ export default function TitlePage() {
           />
         ) : null}
         {mode === 'sign-up' ? (
-          <Text style={styles.adults}>
-            Accounts are for adults. To let a child use yours, set their reading level in Settings and lock it with a
-            parent PIN.
-          </Text>
+          <>
+            <Text style={styles.adults}>
+              Accounts are for adults. To let a child use yours, set their reading level in Settings and lock it with a
+              parent PIN.
+            </Text>
+            <Text style={styles.adults}>
+              How we look after your information:{' '}
+              <Text style={styles.link} accessibilityRole="link" onPress={() => router.push('/privacy')}>Privacy</Text>
+            </Text>
+          </>
         ) : null}
         {needsOwnerCode ? (
           <PasswordField label="Owner setup code" hint="The code from the server’s settings, for the people who run LAA." value={ownerCode}
@@ -162,6 +169,7 @@ export default function TitlePage() {
         </View>
       </View>
 
+      <Button label="Privacy" variant="quiet" onPress={() => router.push('/privacy')} style={styles.privacy} />
       <Text style={styles.status} accessibilityLiveRegion="polite">
         Server: {health.isPending ? 'checking…' : health.isSuccess ? 'connected' : 'not reachable'}
       </Text>
@@ -179,5 +187,7 @@ const styles = themed(() => StyleSheet.create({
   switches: { marginTop: 12, alignItems: 'center', gap: 4 },
   adults: { ...type.body, fontSize: 15, color: colors.muted, marginBottom: 16 },
   submit: { marginTop: 4 },
-  status: { ...type.kicker, fontSize: 11, marginTop: 40, textAlign: 'center' },
+  link: { color: colors.accent, textDecorationLine: 'underline' },
+  privacy: { marginTop: 32, alignSelf: 'center' },
+  status: { ...type.kicker, fontSize: 11, marginTop: 8, textAlign: 'center' },
 }));

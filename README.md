@@ -58,6 +58,7 @@ cd app && npm run typecheck && npx expo lint
 ./e2e/run.sh diagrams                                     # the real web app in headless Chrome (needs Google Chrome)
 ./e2e/run.sh library                                      # the library: covers, motifs, spines, arranging (with screenshots)
 ./e2e/run.sh book                                         # starting a book, the preface, the book page, reading (with screenshots)
+./e2e/run.sh privacy                                      # the privacy page, open to anyone, and where it's linked from
 ./e2e/production.sh                                       # the production containers, deployed and checked locally (after changing deploy/)
 ```
 
