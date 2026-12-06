@@ -20,7 +20,7 @@ class MissionInterviewTest extends IntegrationTest {
             "why", "You want to climb V3 problems with your friends by spring.",
             "successLooksLike", List.of("Send a V3 at the gym", "Read a problem before climbing it"),
             "constraints", List.of("Two sessions a week"),
-            "outOfScope", List.of());
+            "outOfScope", List.of()); // the learner cleared "Saving for later": theirs to clear, unlike the AI
 
     private static final String EXPECTED_MISSION_MD = """
             # Mission: Bouldering
@@ -62,6 +62,9 @@ class MissionInterviewTest extends IntegrationTest {
         var draft = last.named("draft").getFirst().data();
         assertThat(draft.get("why").asString()).contains("climb V3 with my friends"); // built from the learner's answers
         assertThat(draft.get("motif").asString()).isEqualTo("MOUNTAIN"); // the cover motif, picked with the mission
+        // "Keep in mind" and "Saving for later" are filled in, never left empty (issue #89).
+        assertThat(draft.get("constraints").size()).isPositive();
+        assertThat(draft.get("outOfScope").size()).isPositive();
         assertThat(last.named("done").getFirst().data().get("interviewComplete").asBoolean()).isTrue();
         // Events arrive in order: text, then the card, then done.
         assertThat(last.events().getLast().name()).isEqualTo("done");
@@ -104,6 +107,44 @@ class MissionInterviewTest extends IntegrationTest {
         var runs = jdbc.sql("SELECT status, textbook_id::text AS tb FROM model_runs WHERE task = 'MISSION_INTERVIEW'")
                 .query().listOfRows();
         assertThat(runs).hasSize(4).allSatisfy(r -> assertThat(r).containsEntry("status", "OK").containsEntry("tb", id));
+    }
+
+    @Test
+    void theAiMustFillKeepInMindAndSavingForLaterButTheLearnerMayClearThem() {
+        String learner = login("keep@test.dev");
+        String id = newTextbook(learner, "Houseplants");
+        String base = "/textbooks/" + id + "/mission";
+        fakes.setCannedText(Calls.INTERVIEW_TURN, "Thanks, that helps. " + MissionInterview.MARKER);
+        Map<String, Object> empty = new java.util.HashMap<>(Map.of("headline", "Keep Monica healthy",
+                "why", "You want Monica to stop drooping.", "successLooksLike", List.of("Check Monica once a week"),
+                "constraints", List.of(), "outOfScope", List.of(), "motif", "LEAF"));
+        fakes.setCanned(Calls.MISSION_DRAFT, JSON.writeValueAsString(empty));
+
+        // A model that leaves both parts empty is told what's missing (the one corrective retry); still empty, the
+        // draft isn't saved and the learner can try again. The answer itself is kept.
+        ok(sse(base + "/messages", learner, null));
+        SseResp answer = sse(base + "/messages", learner, Map.of("content", "My plant Monica keeps drooping."));
+        assertThat(answer.named("draft")).isEmpty();
+        assertThat(answer.named("draft_failed")).hasSize(1);
+        String why = jdbc.sql("SELECT error_message FROM model_runs WHERE task = 'MISSION_INTERVIEW' AND status <> 'OK'")
+                .query(String.class).single();
+        assertThat(why).contains("after one retry").contains("keep in mind").contains("save for later");
+
+        // Filled in, the draft comes through.
+        Map<String, Object> filled = new java.util.HashMap<>(empty);
+        filled.put("constraints", List.of("About 10 minutes a week", "No special tools"));
+        filled.put("outOfScope", List.of("Pests and diseases"));
+        fakes.setCanned(Calls.MISSION_DRAFT, JSON.writeValueAsString(filled));
+        Resp redone = post(base + "/draft", learner, null);
+        ok(redone);
+        assertThat(redone.body().get("constraints").get(1).asString()).isEqualTo("No special tools");
+        assertThat(redone.body().get("outOfScope").get(0).asString()).isEqualTo("Pests and diseases");
+
+        // The learner may clear both before confirming: MISSION.md then says none were stated.
+        Resp confirmed = post(base + "/confirm", learner, Map.of("draft", empty));
+        ok(confirmed);
+        assertThat(confirmed.body().get("content").asString())
+                .contains("## Constraints\n- None stated yet").contains("## Out of scope\n- None stated yet");
     }
 
     @Test

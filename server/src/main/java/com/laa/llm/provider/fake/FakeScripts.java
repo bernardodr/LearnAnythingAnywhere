@@ -295,8 +295,9 @@ final class FakeScripts {
                 "headline", tag + clip(words(first, 8), 80),
                 "why", tag + clip(first, 500),
                 "successLooksLike", List.of(tag + clip(second, 180)),
-                "constraints", List.of(),
-                "outOfScope", List.of(),
+                // Every part filled, as the draft prompt asks and the AiOutput rules check (issue #89).
+                "constraints", List.of(tag + "A few short sessions a week"),
+                "outOfScope", List.of(tag + "Going beyond this first goal"),
                 "motif", (Motif.guess(title) != Motif.ORNAMENT ? Motif.guess(title) : Motif.guess(everything)).name()));
     }
 

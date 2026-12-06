@@ -100,9 +100,12 @@ try {
   await click('Send your answer');
   await waitFor('the mission', exists('Your mission'), 20000);
   assert.equal((await footerButton())?.label, 'Write my textbook', '"Write my textbook" is pinned at the bottom');
+  // Every part is filled in (issue #89): what to keep in mind and what's saved for later, never "None stated yet".
+  for (const part of ['Success looks like', 'Keep in mind', 'Saving for later']) assert.ok(await evaluate(hasText(part)), `the mission's ${part}`);
+  assert.ok(!(await evaluate(hasText('None stated yet'))), 'no empty parts');
   await sleep(400);
   await shot('preface-mission');
-  ok('the preface: an opening, answers in the margin, then the mission with "Write my textbook" at the bottom');
+  ok('the preface: an opening, answers in the margin, then the mission (every part filled in) with "Write my textbook" at the bottom');
 
   // Editing the mission: the form replaces the card (and the pinned action steps aside until it's done).
   await click('Edit your mission');
@@ -111,8 +114,20 @@ try {
   await evaluate(`(() => { const i = document.querySelector('[aria-label="Your goal in a line"]');
     i.focus(); i.select(); })()`);
   await send('Input.insertText', { text: 'Keep my balcony plants thriving' });
+  // The learner may clear a part: it leaves the card, and a quiet question takes its place.
+  await evaluate(`(() => { const i = document.querySelector('[aria-label="Saving for later"]');
+    i.focus(); i.select(); })()`);
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 });
   await click('Done');
   await waitFor('the edited mission', hasText('Keep my balcony plants thriving'));
+  assert.ok(!(await evaluate(hasText('Saving for later'))), 'the cleared part has left the card');
+  assert.ok(await evaluate(hasText('Anything to save for later?')), 'a quiet question in its place');
+  assert.ok(await evaluate(hasText('Keep in mind')), 'the other part stays');
+  await evaluate(`[...document.querySelectorAll('div')].find((d) => d.textContent === 'Anything to save for later?')?.scrollIntoView({ block: 'center' })`);
+  await sleep(300);
+  await shot('preface-mission-edited');
+  ok('the mission edited: a new goal, and "Saving for later" cleared, which leaves a quiet question in its place');
   await click('Write my textbook');
 
   // ---- The book's page: the cover, the title, the goal, the facts; lesson 1 written straight away.

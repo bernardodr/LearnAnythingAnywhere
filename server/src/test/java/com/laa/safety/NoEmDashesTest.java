@@ -41,7 +41,7 @@ class NoEmDashesTest extends IntegrationTest {
         fakes.setCannedText(Calls.INTERVIEW_TURN, "Thanks — that helps. " + MissionInterview.MARKER);
         fakes.setCanned(Calls.MISSION_DRAFT, JSON.writeValueAsString(Map.of("headline", "Climb a V3 — with friends",
                 "why", "Because climbing — like chess — is a puzzle.", "successLooksLike", List.of("A clean V3 — no falls"),
-                "constraints", List.of("Two evenings a week — at most"), "outOfScope", List.of(), "motif", "MOUNTAIN")));
+                "constraints", List.of("Two evenings a week — at most"), "outOfScope", List.of("Lead climbing — later"), "motif", "MOUNTAIN")));
         SseResp answer = sse(mission + "/messages", learner, Map.of("content", "I love it — truly."));
         ok(answer);
         assertThat(answer.raw()).doesNotContain(EM);

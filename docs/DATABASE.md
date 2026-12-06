@@ -2,7 +2,7 @@
 
 LAA keeps everything in one **PostgreSQL 18** database: 13 tables, built by the Flyway migrations in `server/src/main/resources/db/migration/` (`V1` to `V13`). The server reads and writes it with `JdbcClient` and plain SQL, not JPA. This page is for developers; for the words used here (reader settings, held back, …) see `GLOSSARY.md`.
 
-Read from the local database on 2026-11-17, after `V13`; `V14` (2026-11-18), `V15` (2026-11-24), `V16` to `V19` (2026-11-26) are noted where they change things. When a migration changes the structure, update this page in the same pull request.
+Read from the local database on 2026-11-17, after `V13`; `V14` (2026-11-18), `V15` (2026-11-24), `V16` to `V19` (2026-11-26) and `V20` (2026-12-05) are noted where they change things. When a migration changes the structure, update this page in the same pull request.
 
 ## Conventions
 
@@ -212,7 +212,7 @@ The last row is what *Delete your account* (issue #14) has to handle, in one tra
 
 ## Changing the database
 
-1. **Add a new migration**: `server/src/main/resources/db/migration/V20__what_it_does.sql`. **Never edit one that has already run.** Flyway checks every applied file's checksum and refuses to start if one changed.
+1. **Add a new migration**: `server/src/main/resources/db/migration/V21__what_it_does.sql`. **Never edit one that has already run.** Flyway checks every applied file's checksum and refuses to start if one changed.
 2. Follow the conventions above: a UUID key, `created_at`/`updated_at` with the trigger, checks for fixed values.
 3. **Data changes are one-way.** A migration that deletes or rewrites rows can't be undone by reverting the code. Say so under *Merge Danger* in the pull request, and back up first once production exists (Phase 3 sets up nightly backups).
 4. Run `cd server && ./mvnw test`: the tests start a fresh `postgres:18` (Testcontainers) and run every migration from `V1`. `./dev.sh` runs new migrations against your local database on the next start.
@@ -249,3 +249,4 @@ Then `\dt` lists the tables, and `\d users` describes one.
 | `V17__last_read` | `textbooks.last_read_at`: when one of the book's lessons was last opened; the app's reading ribbon goes on the latest |
 | `V18__lesson_sources` | `lessons.source_ids` (text[], default empty): the book's sources (RESOURCES.md ids) found by web search and checked for the lesson when it was written |
 | `V19__familiarity` | `textbooks.familiarity` (1 to 5, null for older books): how well the learner knew the subject when they started; preface routes on `v2` moved to `v3`, planning on `v1` to `v2`, writing on `v2` to `v3` (the prompts that use it) |
+| `V20__mission_keep_in_mind` | No structure change: preface routes on `v3` move to `v4`, which always fills the mission's *Keep in mind* and *Saving for later* (issue #89) |

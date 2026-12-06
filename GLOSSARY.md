@@ -51,6 +51,18 @@ _Avoid_: contents page (only the list of lessons on it), book details, dashboard
 How well a learner says they already know a book's subject when they start it, from *brand new* to *very confident*. Every lesson is pitched to it, until what they show they can do says more.
 _Avoid_: level (too many things have levels), skill, confidence (fine in the app's words, not as the name)
 
+**Mission**:
+Why a learner wants to learn a book's subject, agreed in its preface before any lesson is written: the goal in a line, the why, what success looks like, what to keep in mind, and what's saved for later. Every lesson is planned from it.
+_Avoid_: goal (only its headline), brief
+
+**Keep in mind**:
+The part of a mission that says what the book has to fit around: the learner's time, budget, tools, commitments or how they like to learn.
+_Avoid_: limits (the card's old name), constraints (fine in code and in MISSION.md)
+
+**Saving for later**:
+The part of a mission naming nearby topics the book leaves out for now, so its lessons stay on the goal.
+_Avoid_: not now (the card's old name), out of scope (fine in code and in MISSION.md)
+
 **Reading ribbon**:
 The bookmark ribbon on the book a learner read last (the one whose lesson they opened most recently), with "Continue reading" under it. Only one book wears it at a time.
 _Avoid_: bookmark (saving a place in a lesson is a different thing, still to come), current book
