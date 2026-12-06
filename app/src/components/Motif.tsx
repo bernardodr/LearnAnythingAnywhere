@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 
 /**
@@ -246,10 +247,13 @@ function drawing(name: MotifName, c: string, w: number): ReactNode {
  * @param strokeWidth line width in the 100-unit box; thinner reads more restrained on small covers
  */
 export function Motif({ name, size, color, strokeWidth = 1.8 }: { name: MotifName; size: number; color: string; strokeWidth?: number }) {
+  // Hidden from screen readers by the View, as Ornament does: on the web, an Svg hands every prop to the <svg> element,
+  // and React rejects React Native's own (issue #96).
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100" accessible={false} importantForAccessibility="no-hide-descendants"
-      aria-hidden>
-      {drawing(name, color, strokeWidth)}
-    </Svg>
+    <View style={{ width: size, height: size }} accessible={false} importantForAccessibility="no-hide-descendants">
+      <Svg width={size} height={size} viewBox="0 0 100 100" aria-hidden>
+        {drawing(name, color, strokeWidth)}
+      </Svg>
+    </View>
   );
 }

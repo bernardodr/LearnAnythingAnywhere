@@ -177,10 +177,14 @@ export function Icon({ name, size = 24, color = colors.ink }: { name: IconName; 
     plus: <Path d="M12 5 V19 M5 12 H19" {...line} />,
     check: <Path d="M5 12.5 L10 17.5 L19 7" {...line} />,
   };
+  // Hidden from screen readers by the View, as Ornament does: on the web, an Svg hands every prop to the <svg> element,
+  // and React rejects React Native's own (issue #96).
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false} importantForAccessibility="no-hide-descendants" aria-hidden>
-      {paths[name]}
-    </Svg>
+    <View style={{ width: size, height: size }} accessible={false} importantForAccessibility="no-hide-descendants">
+      <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+        {paths[name]}
+      </Svg>
+    </View>
   );
 }
 
