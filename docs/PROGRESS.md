@@ -26,6 +26,22 @@
 | Faster, cheaper lessons: sources that work, Sonnet for sources and diagrams, less waiting (issue #91) | ✅ Done (2026-12-05) |
 | A fresh look: Warm Editorial Minimalism, the owner's design brief (user request; `docs/DESIGN.md`, issue #67) | 🚧 Milestones 1–2 of 5 done: foundation, covers with motifs, the library (2026-11-24); the book page, starting a book, the preface (2026-11-25). Owner feedback (2026-11-26): leather and linen, arranging from the book page, readable and more hands-on diagrams (#78); no em dashes and the reading ribbon (#80, #81); sources for every lesson (#82); the familiarity slider (#83); dark mode (#85). Owner feedback (2026-12-06): the ribbon inside the book (#94). Next: reading (#70) |
 
+## No React warnings from icons and cover drawings on the web (done 2026-12-06)
+
+Issue #96. The owner, signing in on the web with `./dev.sh`: "Received `false` for a non-boolean attribute `accessible`" and "React does not recognize the `importantForAccessibility` prop on a DOM element", from `Icon`.
+
+**Done**
+- **`Icon`** (`ui.tsx`) **and `Motif`** (`Motif.tsx`) are hidden from screen readers by a `View` around the drawing, as `Ornament` already was, and the `Svg` takes only `aria-hidden`. Since Facelift 1 they had put React Native's `accessible` and `importantForAccessibility` on the `Svg` itself, which on the web reaches the `<svg>` element, where React rejects them. It was only ever a development warning: production builds don't print it.
+- **A lint rule** (`app/eslint.config.js`) refuses `accessible`, `importantForAccessibility` and `accessibilityElementsHidden` on an `Svg`.
+- **Docs:** `CLAUDE.md` (the rule, and that the walk-throughs can't see development warnings).
+
+**Verified**
+- **In development mode** (a one-off run of the e2e stack with Metro instead of the exported site): signing in, the library and a book's page. Before the fix, the two warnings the owner saw; after it, no console errors or warnings.
+- **Lint:** on the old `Icon` and `Motif` the new rule reports all four props; on the new code, lint is clean. Typecheck clean.
+- **`./e2e/run.sh library` and `book`:** all 9 and all 10 steps pass, covers, motifs and icon buttons included, with no console errors.
+
+**Not covered:** iPhone and Android. A `View` with these props is how the rest of the app already hides decorations there.
+
 ## The reading ribbon inside the book (done 2026-12-06)
 
 Issue #94, part of #67. The owner, with a screenshot of a cover in dark mode: "can you please fix the red bookmark so that its inside the book not ontop of the book cover"
