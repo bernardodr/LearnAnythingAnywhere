@@ -51,7 +51,7 @@ If several reset emails are asked for in a short time, LAA waits a while before 
 After you sign in, you land on **Your library**: your textbooks, laid out like a small, carefully kept bookcase.
 
 - **Each textbook is a book.** It's bound in leather (forest green or terracotta) or linen (ochre or dusty blue), with the title in large type and one small drawing of its subject: stars for the night sky, a leaf for plants, a mountain for climbing. LAA chooses the drawing when you finish the book's preface, from what the book is about. Each book has its own grain, like real leather and cloth.
-- **The book you're reading** has a red ribbon bookmark sticking out of the top, and *Continue reading* underneath: it's the one whose lesson you opened last, so you can pick up where you left off. Only one book wears the ribbon at a time.
+- **The book you're reading** has a red ribbon bookmark tucked inside it, with its end peeking out of the top, and *Continue reading* underneath: it's the one whose lesson you opened last, so you can pick up where you left off. Only one book wears the ribbon at a time.
 - **A book with *Preface in progress* underneath** is one whose opening interview you haven't finished yet.
 - **Tap a book to open it.** An unfinished one takes you back to its interview; a finished one opens [its page](03-your-contents-page.md): the cover, your lessons and your mission.
 - **Create a textbook**, at the bottom of the screen, starts a new one. See [Starting a textbook](02-starting-a-textbook.md).
